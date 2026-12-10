@@ -54,7 +54,7 @@
 
     scm:
       - onf-infra-gerrit-scm:
-          git-url: '{gerrit-server-ssh-url}/$GERRIT_PROJECT'
+          git-url: '{git-server-ssh-url}/$GERRIT_PROJECT'
           refspec: '$GERRIT_REFSPEC'
           branch: '$GERRIT_BRANCH'
           submodule-disable: '{submodule-disable}'

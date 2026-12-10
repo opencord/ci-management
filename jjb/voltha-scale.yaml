@@ -90,7 +90,6 @@
           onosImg: andreacampanella/voltha-onos:extend-timeout
           ofAgentImg: matteoscandolo/voltha-ofagent-go:scale-debug
           openoltAdapterImg: matteoscandolo/voltha-openolt-adapter:indications
-          volthaHelmChartsChange: refs/changes/54/32954/1
 
       - 'voltha-scale-measurements':
           name: 'voltha-scale-measurements-master-onu-upgrade-2-16-32-att-onus'
@@ -127,7 +126,6 @@
           onosImg: andreacampanella/voltha-onos:extend-timeout
           ofAgentImg: matteoscandolo/voltha-ofagent-go:scale-debug
           openoltAdapterImg: matteoscandolo/voltha-openolt-adapter:indications
-          volthaHelmChartsChange: refs/changes/54/32954/1
 
       - 'voltha-scale-measurements':
           name: 'voltha-scale-measurements-master-2-16-32-tt-subscribers'
@@ -154,7 +152,6 @@
           onosImg: andreacampanella/voltha-onos:extend-timeout
           ofAgentImg: matteoscandolo/voltha-ofagent-go:scale-debug
           openoltAdapterImg: matteoscandolo/voltha-openolt-adapter:indications
-          volthaHelmChartsChange: refs/changes/54/32954/1
 
       - 'voltha-scale-measurements':
           name: 'voltha-scale-measurements-master-2-16-32-tt-subscribers-maclearner'
@@ -438,7 +435,6 @@
           withIgmp: false
           extraHelmFlags: '--set authRetry=false,dhcpRetry=false'
           workflow: dt
-          volthaSystemTestsChange: refs/changes/10/31810/6
 
       - 'voltha-scale-measurements':
           name: 'voltha-scale-measurements-lwc-dt-256'
@@ -458,7 +454,6 @@
           withIgmp: false
           extraHelmFlags: '--set authRetry=false,dhcpRetry=false'
           workflow: dt
-          volthaSystemTestsChange: refs/changes/10/31810/6
 
 
 # list of parameters for the VOLTHA Jobs,
@@ -665,12 +660,12 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
       - bool:
           name: inMemoryEtcdStorage
@@ -779,7 +774,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}

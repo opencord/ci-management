@@ -31,8 +31,7 @@ rules:
     max: 160
 
 # -----------------------------------------------------------------------
-# .. seealso: https://gerrit.lfbroadband.org/plugins/gitiles/
-#             helm-repo-tools/+/refs/heads/master/yamllint.conf
+# .. seealso: https://github.com/opencord/helm-repo-tools/blob/master/yamllint.conf
 # -----------------------------------------------------------------------
 #
 # extends: default

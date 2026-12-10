@@ -36,7 +36,7 @@
 
       - string:
           name: manifestUrl
-          default: '{gerrit-server-url}/{cord-repo-manifest}'
+          default: '{git-server-url}/{cord-repo-manifest}'
           description: 'URL to the repo manifest'
 
       - string:

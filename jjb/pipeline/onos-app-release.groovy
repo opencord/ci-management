@@ -20,6 +20,7 @@ def version = '${version}'
 def nextVersion = '${nextVersion}'
 def branch = '${branch}'
 def jdkDistro = '${jdkDistro}'
+def releaseBranch = 'release-' + version
 
 // -----------------------------------------------------------------------
 // Intent: Identify running script.  callstack() cannot be used here,
@@ -94,13 +95,14 @@ void git_debug(String name) {
 }
 
 // This pipeline updates the <version> tag in the root pom.xml for the
-// given app repo, and pushes two new Gerrit changes:
+// given app repo, and pushes two new commits to a release branch on GitHub:
 //   1) With version the given ${version} (e.g., 1.0.0)
 //   2) With ${nextVersion}-SNAPSHOT (e.g., 1.1.0-SNAPSHOT)
 //
-// Users must manually approve and merge these changes on Gerrit. Once merged,
-// it's up to the maven-publish and version-tag jobs to complete the release by
-// uploading artifacts to Sonatype and creating Git tags.
+// Users must manually open a pull request from the release branch, then
+// approve and merge it (preserving both commits, i.e. not squashed). Once
+// merged, it's up to the maven-publish and version-tag jobs to complete the
+// release by uploading artifacts to Sonatype and creating Git tags.
 
 def changeVersion(def newVersion) {
   // Update the top-level <version> tag in the root pom.xml.
@@ -137,7 +139,7 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     echo "Job triggered by " + userId
     // FIXME: supply Jenkins-owned known_hosts file via config_file_provider
     //  https://jenkins.io/doc/pipeline/steps/config-file-provider/
-    sh 'ssh-keyscan -H -t rsa -p 29418 gerrit.lfbroadband.org >> ~/.ssh/known_hosts'
+    sh 'ssh-keyscan -H -t rsa github.com >> ~/.ssh/known_hosts'
 
     sh 'git config --global user.name "Jenkins"'
     sh 'git config --global user.email "do-not-reply@opennetworking.org"'
@@ -153,9 +155,7 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     cleanWs()
 
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      git branch: branch, url: 'ssh://jenkins@gerrit.lfbroadband.org:29418/' + appRepo, credentialsId: 'gerrit-jenkins-user'
-
-      sh 'gitdir=$(git rev-parse --git-dir) && scp -p -P 29418 jenkins@gerrit.lfbroadband.org:hooks/commit-msg ${gitdir}/hooks/'
+      git branch: branch, url: 'ssh://git@github.com/opencord/' + appRepo, credentialsId: 'gerrit-jenkins-user'
     }
   }
 
@@ -191,9 +191,9 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     }
   }
 
-  stage ('Push to Gerrit') {
+  stage ('Push release branch') {
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      sh 'git push origin HEAD:refs/for/' + branch
+      sh 'git push origin HEAD:refs/heads/' + releaseBranch
     }
   }
 
@@ -220,13 +220,13 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     sh """git log -1 --pretty=format:'%b' """ + branch
 
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      sh 'git push origin HEAD:refs/for/' + branch
+      sh 'git push origin HEAD:refs/heads/' + releaseBranch
     }
   }
 
   stage ('Finish') {
     sh 'echo "Release done!"'
-    sh  'echo "Go to Gerrit and merge new changes"'
+    sh  'echo "Open a pull request on GitHub from ' + releaseBranch + ' into ' + branch + ' and merge it (do not squash)"'
     sh  'echo "Go to http://oss.sonatype.org and release the artifacts (after the maven-publish job completes)"'
 
     // Restore config: secure but what changed (?)

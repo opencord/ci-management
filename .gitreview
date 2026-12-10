@@ -1,5 +1,0 @@
-[gerrit]
-host=gerrit.lfbroadband.org
-port=29418
-project=ci-management.git
-defaultbranch=master
