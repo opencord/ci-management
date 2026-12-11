@@ -10,6 +10,8 @@ echo "git version: $(git --version)"
 # Variables used in this and child scripts
 export PUBLISH_URL="charts.lfbroadband.org"
 export OLD_REPO_DIR="cord-charts-repo"
+SOURCE_REPO="${repoName:-${GERRIT_PROJECT:-unknown}}"
+SOURCE_COMMIT="${commitHash:-${GERRIT_PATCHSET_REVISION:-unknown}}"
 export NEW_REPO_DIR="chart_repo"
 
 # Configure git
@@ -38,7 +40,7 @@ pushd "$OLD_REPO_DIR"
   # only update if charts are changed
   set +e
   if git diff --exit-code index.yaml > /dev/null; then
-    echo "No changes to charts in patchset $GERRIT_CHANGE_NUMBER on project: $GERRIT_PROJECT, exiting."
+    echo "No changes to charts in commit $SOURCE_COMMIT on project: $SOURCE_REPO, exiting."
     exit 0
   fi
   set -e
@@ -48,7 +50,7 @@ pushd "$OLD_REPO_DIR"
 
   # Add changes and create commit
   git add -A
-  git commit -sm "Changed by CORD Jenkins publish-helm-repo job: $BUILD_NUMBER, for project: $GERRIT_PROJECT, patchset: $GERRIT_CHANGE_NUMBER"
+  git commit -sm "Changed by CORD Jenkins publish-helm-repo job: ${BUILD_NUMBER:-unknown}, for project: $SOURCE_REPO, commit: $SOURCE_COMMIT"
 
   # create tag on new commit
   git tag "$NEW_VERSION"

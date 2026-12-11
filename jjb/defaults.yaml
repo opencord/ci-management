@@ -69,6 +69,9 @@
       # Git server URLs (GitHub org), for use with `git clone` and `repo`
       git-server-url: "https://github.com/opencord"
       git-server-ssh-url: "ssh://git@github.com/opencord"
+      github-pr-project-variable: repoName
+      github-pr-branch-variable: branchName
+      github-pr-revision-variable: commitHash
 
       # name of the manifest git repos used with the `repo` cli tool
       cord-repo-manifest: manifest.git

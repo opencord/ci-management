@@ -99,25 +99,22 @@ function is_git_tag_duplicated {
   done
 }
 
-# from https://github.com/cloudflare/semver_bash/blob/master/semver.sh
 function semverParseInto() {
-    local RE='[^0-9]*\([0-9]*\)[.]\([0-9]*\)[.]\([0-9]*\)\([0-9A-Za-z-]*\)'
-    #MAJOR
-    eval $2=`echo $1 | sed -e "s#$RE#\1#"`
-    #MINOR
-    eval $3=`echo $1 | sed -e "s#$RE#\2#"`
-    #MINOR
-    eval $4=`echo $1 | sed -e "s#$RE#\3#"`
-    #SPECIAL
-    eval $5=`echo $1 | sed -e "s#$RE#\4#"`
+    local RE='^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)([-+][0-9A-Za-z.+-]+)?$'
+    [[ "$1" =~ $RE ]] || return 1
+    printf -v "$2" '%s' "${BASH_REMATCH[1]}"
+    printf -v "$3" '%s' "${BASH_REMATCH[2]}"
+    printf -v "$4" '%s' "${BASH_REMATCH[3]}"
 }
 
 # if it's a -dev version check if a previous tag has been created (to avoid going from 2.7.0-dev to 2.7.1-dev)
 function is_valid_version {
-  local MAJOR=0 MINOR=0 PATCH=0 SPECIAL=""
-  local C_MAJOR=0 C_MINOR=0 C_PATCH=0 C_SPECIAL="" # these are used in the inner loops to compare
+  local MAJOR MINOR PATCH
+  local C_MAJOR C_MINOR C_PATCH
 
-  semverParseInto $NEW_VERSION MAJOR MINOR PATCH SPECIAL
+  if ! semverParseInto "$NEW_VERSION" MAJOR MINOR PATCH; then
+    return
+  fi
 
   found_parent=false
 
@@ -127,7 +124,7 @@ function is_valid_version {
     parent_version="$new_major.x.x"
     for existing_tag in $existing_tags
     do
-      semverParseInto $existing_tag C_MAJOR C_MINOR C_PATCH C_SPECIAL
+      semverParseInto "$existing_tag" C_MAJOR C_MINOR C_PATCH || continue
       if [[ "$new_major" == "$C_MAJOR" ]]; then
         found_parent=true
       fi
@@ -140,7 +137,7 @@ function is_valid_version {
     parent_version="$MAJOR.$new_minor.x"
     for existing_tag in $existing_tags
     do
-      semverParseInto $existing_tag C_MAJOR C_MINOR C_PATCH C_SPECIAL
+      semverParseInto "$existing_tag" C_MAJOR C_MINOR C_PATCH || continue
       if [[ "$new_minor" == "$C_MINOR" ]]; then
         found_parent=true
       fi
@@ -153,7 +150,7 @@ function is_valid_version {
     parent_version="$MAJOR.$MINOR.$new_patch"
     for existing_tag in $existing_tags
     do
-      semverParseInto $existing_tag C_MAJOR C_MINOR C_PATCH C_SPECIAL
+      semverParseInto "$existing_tag" C_MAJOR C_MINOR C_PATCH || continue
       if [[ "$MAJOR" == "$C_MAJOR" && "$MINOR" == "$C_MINOR" && "$new_patch" == "$C_PATCH" ]]
       then
         found_parent=true

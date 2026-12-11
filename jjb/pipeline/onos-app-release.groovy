@@ -21,6 +21,7 @@ def nextVersion = '${nextVersion}'
 def branch = '${branch}'
 def jdkDistro = '${jdkDistro}'
 def releaseBranch = 'release-' + version
+def snapshotBranch = 'snapshot-' + nextVersion
 
 // -----------------------------------------------------------------------
 // Intent: Identify running script.  callstack() cannot be used here,
@@ -95,14 +96,13 @@ void git_debug(String name) {
 }
 
 // This pipeline updates the <version> tag in the root pom.xml for the
-// given app repo, and pushes two new commits to a release branch on GitHub:
-//   1) With version the given ${version} (e.g., 1.0.0)
-//   2) With ${nextVersion}-SNAPSHOT (e.g., 1.1.0-SNAPSHOT)
+// given app repo, and pushes two commits to separate branches on GitHub:
+//   1) A release commit with version ${version} (e.g., 1.0.0)
+//   2) A follow-up commit with ${nextVersion}-SNAPSHOT (e.g., 1.1.0-SNAPSHOT)
 //
-// Users must manually open a pull request from the release branch, then
-// approve and merge it (preserving both commits, i.e. not squashed). Once
-// merged, it's up to the maven-publish and version-tag jobs to complete the
-// release by uploading artifacts to Sonatype and creating Git tags.
+// Users must merge the release branch first, then open a separate pull request
+// from the snapshot branch. This lets the maven-publish and version-tag jobs
+// build and tag the release revision rather than the next SNAPSHOT revision.
 
 def changeVersion(def newVersion) {
   // Update the top-level <version> tag in the root pom.xml.
@@ -220,13 +220,14 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     sh """git log -1 --pretty=format:'%b' """ + branch
 
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      sh 'git push origin HEAD:refs/heads/' + releaseBranch
+      sh 'git push origin HEAD:refs/heads/' + snapshotBranch
     }
   }
 
   stage ('Finish') {
     sh 'echo "Release done!"'
-    sh  'echo "Open a pull request on GitHub from ' + releaseBranch + ' into ' + branch + ' and merge it (do not squash)"'
+    sh  'echo "Open a pull request on GitHub from ' + releaseBranch + ' into ' + branch + ' and merge it without squashing"'
+    sh  'echo "After the release pull request is merged, open a separate pull request from ' + snapshotBranch + ' into ' + branch + '"'
     sh  'echo "Go to http://oss.sonatype.org and release the artifacts (after the maven-publish job completes)"'
 
     // Restore config: secure but what changed (?)

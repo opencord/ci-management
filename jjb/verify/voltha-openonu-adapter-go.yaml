@@ -41,7 +41,7 @@
     jobs:
       - 'voltha-patch-test':
           pipeline-script: 'voltha/bbsim-tests.groovy'
-          pipeline-branch: 'voltha-2.14'
+          pipeline-branch: 'master'
 
 - job-group:
     name: 'verify-voltha-openonu-adapter-go-jobs-master'

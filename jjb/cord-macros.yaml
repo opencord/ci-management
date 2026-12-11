@@ -91,22 +91,74 @@
                   pattern: '{file-include-regexp}'
 
 # Trigger on GitHub pull requests
-# docs: https://docs.openstack.org/infra/jenkins-job-builder/triggers.html#triggers.github-pull-request
-# Uses the standard 'ok to test', etc. commands per the plugin:
-# https://github.com/jenkinsci/ghprb-plugin
 - trigger:
     name: cord-infra-github-pr-trigger
     triggers:
-      - github-pull-request:
-          auth-id: '{github_pr_auth_id}'
-          github-hooks: true  # Create github hooks automatically
-          cancel-builds-on-update: true
-          auto-close-on-fail: false
-          only-trigger-phrase: false
-          status-context: '{status_context}'  # Name of testing system in PR
-          permit-all: false  # don't trigger on every PR
-          org-list: '{obj:github_pr_org_list}'
-          allow-whitelist-orgs-as-admins: true
+      - generic-webhook-trigger:
+          post-content-params:
+            - type: JSONPath
+              key: action
+              value: $.action
+            - type: JSONPath
+              key: reviewState
+              value: $.review.state
+            - type: JSONPath
+              key: reviewerAssociation
+              value: $.review.author_association
+            - type: JSONPath
+              key: baseRepository
+              value: $.pull_request.base.repo.full_name
+            - type: JSONPath
+              key: '{github-pr-project-variable}'
+              value: $.pull_request.base.repo.name
+            - type: JSONPath
+              key: pullRequestNumber
+              value: $.number
+            - type: JSONPath
+              key: '{github-pr-branch-variable}'
+              value: $.pull_request.base.ref
+            - type: JSONPath
+              key: '{github-pr-revision-variable}'
+              value: $.pull_request.head.sha
+            - type: JSONPath
+              key: headSha
+              value: $.pull_request.head.sha
+          regex-filter-text: "$action,$reviewState\n$reviewerAssociation\n$baseRepository\n\
+            ${github-pr-branch-variable}\n${github-pr-revision-variable}"
+          regex-filter-expression: >-
+            (?mx)\Asubmitted,approved\n
+            (?:OWNER|MEMBER|COLLABORATOR)\nopencord/\Q{project}\E\n
+            (?=(?:{branch-regexp})$)[^\n]+\n[0-9a-f]{{40}}\z
+          cause: GitHub pull request
+          token-credential-id: github-webhook-secret
+
+# Trigger publishers after version-tag pushes the release tag.
+- trigger:
+    name: cord-infra-github-tag-trigger
+    triggers:
+      - generic-webhook-trigger:
+          post-content-params:
+            - type: JSONPath
+              key: ref
+              value: $.ref
+            - type: JSONPath
+              key: repoOwner
+              value: $.repository.owner.login
+            - type: JSONPath
+              key: repoName
+              value: $.repository.name
+            - type: JSONPath
+              key: commitHash
+              value: $.after
+            - type: JSONPath
+              key: tagName
+              value: $.ref
+          regex-filter-text: "$ref,$repoOwner\n$repoName\n$commitHash"
+          regex-filter-expression: >-
+            (?mx)\Arefs/tags/[^\n]+,opencord\n
+            (?=(?:{project-regexp})\n)[^\n]+\n(?!0{{40}}\z)[0-9a-f]{{40}}\z
+          cause: GitHub release tag created
+          token-credential-id: github-webhook-secret
 
 # Trigger on GitHub PR merge
 # docs: https://docs.openstack.org/infra/jenkins-job-builder/triggers.html#triggers.generic-webhook-trigger
@@ -122,21 +174,71 @@
               key: merged
               value: $.pull_request.merged
             - type: JSONPath
-              key: repoUrl
-              value: $.pull_request.base.repo.html_url
+              key: repoOwner
+              value: $.pull_request.base.repo.owner.login
             - type: JSONPath
               key: repoName
               value: $.pull_request.base.repo.name
+            - type: JSONPath
+              key: pullRequestNumber
+              value: $.number
             - type: JSONPath
               key: branchName
               value: $.pull_request.base.ref
             - type: JSONPath
               key: commitHash
               value: $.pull_request.merge_commit_sha
-        regex-filter-text: $action,$merged
-        regex-filter-expression: ^(closed,true)$
-        cause: Generic Cause
-        token: '{project}'
+          regex-filter-text: "$action,$merged,$repoOwner\n$repoName\n$branchName\n$commitHash"
+          # Keep ^ and $ in configured repository and branch patterns scoped to each field.
+          regex-filter-expression: >-
+            (?mx)\Aclosed,true,opencord\n
+            (?=(?:{project-regexp})$)[A-Za-z0-9_.-]+\n
+            (?=(?:{branch-regexp})$)[^\n]+\n[0-9a-f]{{40}}\z
+          cause: GitHub pull request merged
+          token-credential-id: github-webhook-secret
+
+- scm:
+    name: cord-infra-github-pr-scm
+    scm:
+      - git:
+          url: 'https://github.com/opencord/{project}.git'
+          refspec: '+refs/heads/*:refs/remotes/origin/* +refs/pull/*/head:refs/remotes/origin/pr-head/*'
+          honor-refspec: true
+          branches:
+            - '$commitHash'
+          wipe-workspace: true
+          submodule:
+            disable: '{submodule-disable}'
+            recursive: '{submodule-recursive}'
+          basedir: '{basedir}'
+
+- scm:
+    name: cord-infra-github-pr-merge-scm
+    scm:
+      - git:
+          credentials-id: '{jenkins-ssh-credential}'
+          url: '{git-server-ssh-url}/{repository}'
+          refspec: '+refs/heads/*:refs/remotes/origin/*'
+          branches:
+            - '$commitHash'
+          wipe-workspace: true
+          submodule:
+            recursive: '{submodule-recursive}'
+          basedir: '{basedir}'
+
+- scm:
+    name: cord-infra-github-tag-scm
+    scm:
+      - git:
+          url: 'https://github.com/opencord/{repository}.git'
+          refspec: '+refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*'
+          branches:
+            - '$tagName'
+          wipe-workspace: true
+          submodule:
+            disable: '{submodule-disable}'
+            recursive: '{submodule-recursive}'
+          basedir: '{basedir}'
 
 # wrapper to provide pypi config file
 

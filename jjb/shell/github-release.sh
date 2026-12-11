@@ -177,7 +177,7 @@ function initEnvVars()
     # when not running under Jenkins, use current dir as workspace and a blank
     # project name
     declare -g WORKSPACE=${WORKSPACE:-.}
-    declare -g GERRIT_PROJECT=${GERRIT_PROJECT:-}
+    declare -g GERRIT_PROJECT=${RELEASE_PROJECT:-${GERRIT_PROJECT:-}}
 
     # Github organization (or user) this project is published on.  Project name should
     # be the same on both Gerrit and GitHub

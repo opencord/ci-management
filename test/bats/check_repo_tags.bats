@@ -29,8 +29,8 @@ setup() {
     source './utils/check_repo_tags.sh'
 
     ## Slurp a list of repositories to query
-    readarray -t buffer < 'conf/repos/voltha'
-    declare -g -a components=("${buffer[0]}")
+    declare -g -a components
+    readarray -t components < 'conf/repos/voltha'
 }
 
 ## -----------------------------------------------------------------------
@@ -39,6 +39,7 @@ setup() {
 @test 'Validate comp_deploy_tag()' {
 
     local component
+    local missing=0
     for component in "${components[@]}";
     do
         declare -a github=()
@@ -47,8 +48,12 @@ setup() {
         printf "\nCOMPONENT: %s\n" "$component" 1>&2
         declare -p github 1>&2
 
-        [[ -n "${github[0]:-}" ]]
+        if [[ -z "${github[0]:-}" ]]; then
+            echo "Missing deploy tag: $component" >&2
+            missing=1
+        fi
     done
+    return "$missing"
 }
 
 ## -----------------------------------------------------------------------
@@ -57,6 +62,7 @@ setup() {
 @test 'Validate comp_test_tag()' {
 
     local component
+    local missing=0
     for component in "${components[@]}";
     do
         declare -a github=()
@@ -65,8 +71,12 @@ setup() {
         printf "\nCOMPONENT: %s\n" "$component" 1>&2
         declare -p github 1>&2
 
-        [[ -n "${github[0]:-}" ]]
+        if [[ -z "${github[0]:-}" ]]; then
+            echo "Missing test tag: $component" >&2
+            missing=1
+        fi
     done
+    return "$missing"
 }
 
 # [EOF]

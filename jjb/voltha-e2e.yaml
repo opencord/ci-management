@@ -26,7 +26,7 @@
 - _voltha_214_common: &voltha_214_common
     name: voltha-2.14-common
     pipeline-script: 'voltha/bbsim-tests.groovy'
-    pipeline-branch: 'voltha-2.14'
+    pipeline-branch: 'master'
     code-branch: 'voltha-2.14'
     time-trigger: "H H * * 6"
 
@@ -1164,9 +1164,8 @@
           artifact-num-to-keep: '{big-artifact-num-to-keep}'
 
     wrappers:
-      - lf-infra-wrappers:
+      - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
     parameters:
       - string:
@@ -1294,7 +1293,7 @@
     build-node: 'ubuntu22.04-basebuild-8c-15g'
     pipeline-script: 'voltha/bbsim-tests.groovy'
     pipeline-branch: 'master'
-    override-branch: '$GERRIT_BRANCH'
+    override-branch: 'master'
     sandbox: true
     build-timeout: 20
     timeout: 50
@@ -1337,9 +1336,8 @@
           artifact-num-to-keep: '{artifact-num-to-keep}'
 
     wrappers:
-      - lf-infra-wrappers:
+      - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
     parameters:
       - string:
@@ -1349,13 +1347,18 @@
 
       - string:
           name: gerritProject
-          default: '$GERRIT_PROJECT'
-          description: 'Name of the Gerrit project'
+          default: ''
+          description: 'Repository containing the change under test'
 
       - string:
           name: gerritRefspec
-          default: '$GERRIT_REFSPEC'
+          default: ''
           description: 'Git refspec of the change under test, example value: "refs/pull/123/head"'
+
+      - string:
+          name: commitHash
+          default: ''
+          description: 'GitHub pull request head commit SHA'
 
       - string:
           name: extraHelmFlags
@@ -1440,27 +1443,12 @@
       script-path: jjb/pipeline/{pipeline-script}
 
     triggers:
-      - gerrit:
-          server-name: '{gerrit-server-name}'
-          dependency-jobs: '{dependency-jobs}'
-          silent-start: true
-          trigger-on:
-            - patchset-created-event:
-                exclude-drafts: true
-                exclude-trivial-rebase: false
-                exclude-no-code-change: true
-            - draft-published-event
-            - comment-added-contains-event:
-                comment-contains-value: '(?i)^.*recheck$'
-          projects:
-            - project-compare-type: REG_EXP
-              project-pattern: '^{project}$'
-              branches:
-                - branch-compare-type: REG_EXP
-                  branch-pattern: '{branch-regexp}'
-              file-paths:
-                - compare-type: REG_EXP
-                  pattern: '{all-files-regexp}'
+      - cord-infra-github-pr-trigger:
+          project: '{project}'
+          branch-regexp: '{branch-regexp}'
+          github-pr-project-variable: gerritProject
+          github-pr-branch-variable: branchName
+          github-pr-revision-variable: gerritRefspec
 
 - job-template:
     id: 'voltha-make-test'

@@ -25,8 +25,11 @@ pipeline {
       steps {
         checkout([
           $class: 'GitSCM',
-          userRemoteConfigs: [[ url: "${params.gitUrl}", ]],
-          branches: [[ name: "${params.gitRef}", ]],
+          userRemoteConfigs: [[
+            url: "${params.gitUrl}",
+            refspec: '+refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*'
+          ]],
+          branches: [[ name: env.tagName ?: params.gitRef ]],
           extensions: [
             [$class: 'WipeWorkspace'],
             [$class: 'RelativeTargetDirectory', relativeTargetDir: "${params.projectName}"],
@@ -35,7 +38,18 @@ pipeline {
           ],
         ])
         script {
+          sh """
+            set -eu
+            cd "$projectName"
+            if [ -n "\${commitHash:-}" ]; then
+              tag="\${tagName#refs/tags/}"
+              git fetch origin "refs/tags/\$tag:refs/tags/\$tag"
+              test "\$(git rev-parse HEAD)" = "\$commitHash"
+              test "\$(git rev-parse "\$tag^{commit}")" = "\$commitHash"
+            fi
+          """
           git_tags = sh(script:"cd $projectName; git tag -l --points-at HEAD", returnStdout: true).trim()
+          env.IMAGE_TAG = (env.tagName ?: params.branchName ?: 'master').replaceFirst('^refs/tags/', '')
         }
       }
     }
@@ -55,7 +69,7 @@ pipeline {
 
           # Build w/branch
           echo "Building image with branch"
-          $extraEnvironmentVars DOCKER_TAG="$branchName" make docker-build 2>&1 | tee "$WORKSPACE/docker-build.log"
+          $extraEnvironmentVars DOCKER_TAG="$IMAGE_TAG" make docker-build 2>&1 | tee "$WORKSPACE/docker-build.log"
 
           # Build w/tags if they exist
           if [ -n "$git_tags" ]
@@ -92,7 +106,7 @@ pipeline {
 
               # Push w/branch
               echo "Pushing image with branch"
-              $extraEnvironmentVars DOCKER_TAG="$branchName" make docker-push 2>&1 | tee "$WORKSPACE/docker-push.log"
+              $extraEnvironmentVars DOCKER_TAG="$IMAGE_TAG" make docker-push 2>&1 | tee "$WORKSPACE/docker-push.log"
 
               # Push w/tags if they exist
               if [ -n "$git_tags" ]

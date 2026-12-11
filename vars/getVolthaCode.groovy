@@ -44,7 +44,23 @@ void leave(String name) {
     return
 }
 
-// TODO the 3 stages are very similar, most of the code can be shared
+def checkoutPatch(String project, String revision)
+{
+    String remote = revision.startsWith('refs/changes/') ?
+        "https://gerrit.lfbroadband.org/${project}" : 'origin'
+
+    dir(project) {
+        withEnv(["PATCH_REMOTE=${remote}", "PATCH_REVISION=${revision}"]) {
+            sh '''
+                set -eu
+                test -n "$PATCH_REVISION" || { echo "Missing patch revision" >&2; exit 1; }
+                git fetch -- "$PATCH_REMOTE" "$PATCH_REVISION"
+                git checkout --detach FETCH_HEAD
+                git log -1 --oneline
+            '''
+        }
+    }
+}
 
 // -----------------------------------------------------------------------
 // -----------------------------------------------------------------------
@@ -110,13 +126,7 @@ def wrapped(Map config)
                 ],
             ])
 
-            sh("""pushd $WORKSPACE/${cfg.gerritProject}
-                  git fetch "$repo_project" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
-
-                  echo "Currently on commit: \n"
-                  git log -1 --oneline
-                  popd
-               """)
+            checkoutPatch(cfg.gerritProject, cfg.gerritRefspec)
         }
         else if (!(cfg.gerritProject in frequent_repos))
         {
@@ -133,13 +143,7 @@ def wrapped(Map config)
                 ],
             ])
 
-            sh("""pushd $WORKSPACE/${cfg.gerritProject}
-                  git fetch "$repo_project" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
-
-                  echo "Currently on commit: \n"
-                  git log -1 --oneline
-                  popd
-               """)
+            checkoutPatch(cfg.gerritProject, cfg.gerritRefspec)
         }
     }
 
@@ -168,27 +172,11 @@ def wrapped(Map config)
         ])
 
         if (cfg.volthaSystemTestsChange != '' && cfg.gerritProject != 'voltha-system-tests')
-            {
-            enter("git fetch repo_vst=[${repo_vst}]")
-
-            sh """
-        cd "$WORKSPACE/voltha-system-tests"
-        git fetch "${repo_vst}" ${cfg.volthaSystemTestsChange} && git checkout FETCH_HEAD
-      """
-            leave("git fetch repo_vst=[${repo_vst}]")
+        {
+            checkoutPatch('voltha-system-tests', cfg.volthaSystemTestsChange)
         }
         else if (cfg.gerritProject == 'voltha-system-tests') {
-            enter("git fetch https://${cfg.gerritProject}")
-
-            sh("""
-        pushd "$WORKSPACE/${cfg.gerritProject}"
-        git fetch https://github.com/opencord/${cfg.gerritProject} ${cfg.gerritRefspec} && git checkout FETCH_HEAD
-
-        echo "Currently on commit: \n"
-        git log -1 --oneline
-        popd
-      """)
-            leave("git fetch https://${cfg.gerritProject}")
+            checkoutPatch(cfg.gerritProject, cfg.gerritRefspec)
         }
 
         leave("Clone voltha-system-tests @ BRANCH=[${cfg.branch}]")
@@ -213,24 +201,10 @@ def wrapped(Map config)
         ])
 
         if (cfg.volthaHelmChartsChange != '' && cfg.gerritProject != 'voltha-helm-charts') {
-            enter("git fetch repo_vhc=[$repo_vhc]")
-            sh """
-        cd "$WORKSPACE/voltha-helm-charts"
-        git fetch "$repo_vhc" ${cfg.volthaHelmChartsChange} && git checkout FETCH_HEAD
-      """
-            leave("git fetch repo_vhc=[$repo_vhc]")
+            checkoutPatch('voltha-helm-charts', cfg.volthaHelmChartsChange)
         }
         else if (cfg.gerritProject == 'voltha-helm-charts') {
-            enter('cfg.gerritProject == voltha-helm-charts')
-            sh """
-        pushd "$WORKSPACE/${cfg.gerritProject}"
-        git fetch "https://github.com/opencord/${cfg.gerritProject}" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
-
-        echo "Currently on commit: \n"
-        git log -1 --oneline
-        popd
-      """
-            leave('cfg.gerritProject == voltha-helm-charts')
+            checkoutPatch(cfg.gerritProject, cfg.gerritRefspec)
         }
 
         leave("Clone voltha-helm-charts @ BRANCH=[${cfg.branch}]")

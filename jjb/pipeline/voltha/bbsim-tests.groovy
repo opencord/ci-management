@@ -563,13 +563,33 @@ pipeline {
 
     stages {
 
+        stage('Set GitHub status pending') {
+            when {
+                expression { return gerritProject && (env.headSha || commitHash || gerritRefspec) }
+            }
+            steps {
+                script {
+                    step([$class: 'GitHubCommitStatusSetter',
+                        commitShaSource: [$class: 'ManuallyEnteredShaSource',
+                            sha: "${env.headSha ?: commitHash ?: gerritRefspec}"],
+                        contextSource: [$class: 'ManuallyEnteredCommitContextSource', context: "${env.JOB_NAME}"],
+                        reposSource: [$class: 'ManuallyEnteredRepositorySource',
+                            url: "https://github.com/opencord/${gerritProject}"],
+                        statusResultSource: [$class: 'ConditionalStatusResultSource',
+                            results: [[$class: 'AnyBuildResult', state: 'PENDING',
+                                message: 'VOLTHA sanity test running']]]])
+                }
+            }
+        }
+
         stage('Download Code') {
             steps {
                 enter('getVolthaCode')
                 getVolthaCode([
                     branch: "${branch}",
                     gerritProject: "${gerritProject}",
-                    gerritRefspec: "${gerritRefspec}",
+                    gerritRefspec: env.pullRequestNumber ?
+                        "refs/pull/${env.pullRequestNumber}/head" : "${gerritRefspec}",
                     volthaSystemTestsChange: "${volthaSystemTestsChange}",
                     volthaHelmChartsChange: "${volthaHelmChartsChange}",
                 ])
@@ -754,6 +774,7 @@ pipeline {
                         catch (Exception err) {
                             String iamexc = getIam(test)
                             println("** ${iamexc}: EXCEPTION ${err}")
+                            currentBuild.result = 'FAILURE'
                         }
                         finally {
                             leave("execute_test (target=$target)")
@@ -775,6 +796,17 @@ pipeline {
             collectArtifacts('failed')
         }
         always {
+            script {
+                if (gerritProject && (env.headSha || commitHash || gerritRefspec)) {
+                    step([$class: 'GitHubCommitStatusSetter',
+                        commitShaSource: [$class: 'ManuallyEnteredShaSource',
+                            sha: "${env.headSha ?: commitHash ?: gerritRefspec}"],
+                        contextSource: [$class: 'ManuallyEnteredCommitContextSource', context: "${env.JOB_NAME}"],
+                        reposSource: [$class: 'ManuallyEnteredRepositorySource',
+                            url: "https://github.com/opencord/${gerritProject}"],
+                        statusResultSource: [$class: 'DefaultStatusResultSource']])
+                }
+            }
             collectArtifacts('always')
         }
         cleanup {
