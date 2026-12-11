@@ -111,7 +111,7 @@ def wrapped(Map config)
             ])
 
             sh("""pushd $WORKSPACE/${cfg.gerritProject}
-                  git fetch "$repo_project" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
+                  git fetch "https://gerrit.lfbroadband.org/${cfg.gerritProject}" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
 
                   echo "Currently on commit: \n"
                   git log -1 --oneline
@@ -134,7 +134,7 @@ def wrapped(Map config)
             ])
 
             sh("""pushd $WORKSPACE/${cfg.gerritProject}
-                  git fetch "$repo_project" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
+                  git fetch "https://gerrit.lfbroadband.org/${cfg.gerritProject}" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
 
                   echo "Currently on commit: \n"
                   git log -1 --oneline
@@ -182,7 +182,7 @@ def wrapped(Map config)
 
             sh("""
         pushd "$WORKSPACE/${cfg.gerritProject}"
-        git fetch https://github.com/opencord/${cfg.gerritProject} ${cfg.gerritRefspec} && git checkout FETCH_HEAD
+        git fetch https://gerrit.lfbroadband.org/${cfg.gerritProject} ${cfg.gerritRefspec} && git checkout FETCH_HEAD
 
         echo "Currently on commit: \n"
         git log -1 --oneline
@@ -224,7 +224,7 @@ def wrapped(Map config)
             enter('cfg.gerritProject == voltha-helm-charts')
             sh """
         pushd "$WORKSPACE/${cfg.gerritProject}"
-        git fetch "https://github.com/opencord/${cfg.gerritProject}" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
+        git fetch "https://gerrit.lfbroadband.org/${cfg.gerritProject}" ${cfg.gerritRefspec} && git checkout FETCH_HEAD
 
         echo "Currently on commit: \n"
         git log -1 --oneline

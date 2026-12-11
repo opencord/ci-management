@@ -25,7 +25,7 @@ git clone ssh://git@github.com/opencord/helm-repo-tools.git
 echo "*.lock" >> .gitignore
 
 # Specify the remote branch to compare against
-export COMPARISON_BRANCH="origin/$GERRIT_BRANCH"
+export COMPARISON_BRANCH="origin/${branchName:-${GERRIT_BRANCH:-master}}"
 ./helm-repo-tools/chart_version_check.sh  # [TODO] make lint-chart
 
 # Configure git

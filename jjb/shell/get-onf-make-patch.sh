@@ -26,7 +26,7 @@ git clone "$REPO" "$PROJECT"
 cd "$PROJECT"
 git submodule update --init
 
-REPO="https://github.com/opencord/onf-make"
+REPO="https://gerrit.lfbroadband.org/onf-make"
 
 pushd "$ONF_MAKE_SUBDIR"
 git fetch "$REPO" "$GERRIT_REFSPEC" && git checkout FETCH_HEAD

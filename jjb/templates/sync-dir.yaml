@@ -33,18 +33,16 @@
           default: '{sync-target-path}'
           description: 'Directory path on target server where the files will be synced'
 
-    triggers:
-      - onf-infra-gerrit-trigger-merge:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '^{project}$'
-          branch-regexp: '{branch-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
-
     properties:
       - onf-infra-properties:
           build-days-to-keep: '{build-days-to-keep}'
           artifact-num-to-keep: '{artifact-num-to-keep}'
+      - github:
+          url: '{git-server-url}/{project}'
+
+    triggers:
+      - cord-infra-github-pr-trigger-merge:
+          project: '{project}'
 
     wrappers:
       - onf-infra-rsync-wrappers:
@@ -53,15 +51,8 @@
             - 'new-cord-jenkins-ssh'
 
     scm:
-      - onf-infra-gerrit-scm:
-          git-url: '{git-server-ssh-url}/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-disable: '{submodule-disable}'
-          submodule-recursive: 'false'
-          submodule-timeout: '{submodule-timeout}'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-pr-merge-scm:
+          project: '{project}'
           basedir: ''
 
     node: '{build-node}'

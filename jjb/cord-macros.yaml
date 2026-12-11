@@ -91,22 +91,27 @@
                   pattern: '{file-include-regexp}'
 
 # Trigger on GitHub pull requests
-# docs: https://docs.openstack.org/infra/jenkins-job-builder/triggers.html#triggers.github-pull-request
-# Uses the standard 'ok to test', etc. commands per the plugin:
-# https://github.com/jenkinsci/ghprb-plugin
 - trigger:
     name: cord-infra-github-pr-trigger
     triggers:
-      - github-pull-request:
-          auth-id: '{github_pr_auth_id}'
-          github-hooks: true  # Create github hooks automatically
-          cancel-builds-on-update: true
-          auto-close-on-fail: false
-          only-trigger-phrase: false
-          status-context: '{status_context}'  # Name of testing system in PR
-          permit-all: false  # don't trigger on every PR
-          org-list: '{obj:github_pr_org_list}'
-          allow-whitelist-orgs-as-admins: true
+      - generic-webhook-trigger:
+          post-content-params:
+            - type: JSONPath
+              key: action
+              value: $.action
+            - type: JSONPath
+              key: pullRequestNumber
+              value: $.number
+            - type: JSONPath
+              key: branchName
+              value: $.pull_request.base.ref
+            - type: JSONPath
+              key: commitHash
+              value: $.pull_request.head.sha
+          regex-filter-text: $action
+          regex-filter-expression: ^(opened|reopened|synchronize|ready_for_review|edited)$
+          cause: GitHub pull request
+          token-credential-id: github-webhook-secret
 
 # Trigger on GitHub PR merge
 # docs: https://docs.openstack.org/infra/jenkins-job-builder/triggers.html#triggers.generic-webhook-trigger
@@ -123,20 +128,51 @@
               value: $.pull_request.merged
             - type: JSONPath
               key: repoUrl
-              value: $.pull_request.base.repo.html_url
+              value: $.pull_request.base.repo.ssh_url
             - type: JSONPath
               key: repoName
               value: $.pull_request.base.repo.name
+            - type: JSONPath
+              key: pullRequestNumber
+              value: $.number
             - type: JSONPath
               key: branchName
               value: $.pull_request.base.ref
             - type: JSONPath
               key: commitHash
               value: $.pull_request.merge_commit_sha
-        regex-filter-text: $action,$merged
-        regex-filter-expression: ^(closed,true)$
-        cause: Generic Cause
-        token: '{project}'
+          regex-filter-text: $action,$merged
+          regex-filter-expression: ^(closed,true)$
+          cause: Generic Cause
+          token-credential-id: github-webhook-secret
+
+- scm:
+    name: cord-infra-github-pr-scm
+    scm:
+      - git:
+          credentials-id: '{jenkins-ssh-credential}'
+          url: '{git-server-ssh-url}/{project}'
+          refspec: '+refs/heads/*:refs/remotes/origin/* +refs/pull/*/head:refs/remotes/origin/pr-head/*'
+          branches:
+            - 'refs/remotes/origin/pr-head/$pullRequestNumber'
+          wipe-workspace: true
+          submodule:
+            recursive: '{submodule-recursive}'
+          basedir: '{basedir}'
+
+- scm:
+    name: cord-infra-github-pr-merge-scm
+    scm:
+      - git:
+          credentials-id: '{jenkins-ssh-credential}'
+          url: '$repoUrl'
+          refspec: '+refs/heads/*:refs/remotes/origin/* +refs/pull/*/merge:refs/remotes/origin/pr-merge/*'
+          branches:
+            - '$commitHash'
+          wipe-workspace: true
+          submodule:
+            recursive: '{submodule-recursive}'
+          basedir: '{basedir}'
 
 # wrapper to provide pypi config file
 

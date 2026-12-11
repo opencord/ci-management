@@ -30,68 +30,16 @@
       already in the git repo.
     disabled: '{disable-job}'
 
-    triggers:
-      - onf-infra-gerrit-trigger-patchset:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '{project-regexp}'
-          branch-regexp: '{branch-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
-
     properties:
       - onf-infra-properties:
           build-days-to-keep: '{build-days-to-keep}'
           artifact-num-to-keep: '{artifact-num-to-keep}'
-
-    wrappers:
-      - lf-infra-wrappers:
-          build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{gerrit-ssh-credential}'
-
-    scm:
-      - onf-infra-gerrit-scm:
-          git-url: '{git-server-ssh-url}/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-disable: '{submodule-disable}'
-          submodule-recursive: '{submodule-recursive}'
-          submodule-timeout: '{submodule-timeout}'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{gerrit-ssh-credential}'
-          basedir: '$GERRIT_PROJECT'
-
-    node: '{build-node}'
-    project-type: freestyle
-    concurrent: true
-
-    builders:
-      - inject:
-          properties-content: |
-            SEMVER_STRICT={semver-strict}
-            BASEDIR=$GERRIT_PROJECT
-      - shell: !include-raw-escape: jjb/shell/tag-check.sh
-
-- job-template:
-    id: version-tag
-    name: "version-tag_{project}"
-    disabled: '{disable-job}'
-    description: |
-      Created by {id} job-template from ci-management/jjb/templates/versioning.yaml
-      When a patch is merged, check if it contains a SemVer released version
-      file and if so tags thxe commit in git with that same version.
+      - github:
+          url: '{git-server-url}/{project}'
 
     triggers:
-      - onf-infra-gerrit-trigger-merge:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '{project-regexp}'
-          branch-regexp: '{all-branches-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
-
-    properties:
-      - onf-infra-properties:
-          build-days-to-keep: '{build-days-to-keep}'
-          artifact-num-to-keep: '{artifact-num-to-keep}'
+      - cord-infra-github-pr-trigger:
+          project: '{project}'
 
     wrappers:
       - lf-infra-wrappers:
@@ -99,15 +47,8 @@
           jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
     scm:
-      - onf-infra-gerrit-scm:
-          git-url: '{git-server-ssh-url}/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-disable: '{submodule-disable}'
-          submodule-recursive: 'false'
-          submodule-timeout: '{submodule-timeout}'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-pr-scm:
+          project: '{project}'
           basedir: ''
 
     node: '{build-node}'
@@ -118,11 +59,11 @@
       - inject:
           properties-content: |
             SEMVER_STRICT={semver-strict}
-            BASEDIR=$GERRIT_PROJECT
-      - shell: !include-raw-escape: jjb/shell/version-tag.sh
+            BASEDIR=
+      - shell: !include-raw-escape: jjb/shell/tag-check.sh
 
 - job-template:
-    id: version-tag-github
+    id: version-tag
     name: "version-tag_{project}"
     disabled: '{disable-job}'
     description: |
@@ -135,38 +76,20 @@
           build-days-to-keep: '{build-days-to-keep}'
           artifact-num-to-keep: '{artifact-num-to-keep}'
       - github:
-          url: 'https://github.com/{github-organization}/{project}'
+          url: '{git-server-url}/{project}'
+
+    triggers:
+      - cord-infra-github-pr-trigger-merge:
+          project: '{project}'
 
     wrappers:
       - lf-infra-wrappers:
           build-timeout: '{build-timeout}'
           jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
-    parameters:
-      - onf-infra-github-pr-merge-parameters:
-          repo-name: '{project}'
-          repo-url: '{github-ssh-url}{github-organization}/{project}.git'
-          branch: '{branch}'
-          commitHash: '{branch}'
-
-    triggers:
-      - onf-infra-github-pr-trigger:
-          github-token: '{github-token}'
-          status-context: 'Aether Jenkins - Makefile test'
-          trigger-phrase: '.*test\W+(make|makefile|version|versioning).*|{trigger-phrase}'
-          white-list-target-branches: '{white-list-target-branches}'
-          github_pr_org_list: '{obj:github_pr_org_list}'
-
     scm:
-      - onf-infra-github-scm:
-          url: '{github-ssh-url}{github-organization}/{project}'
-          refspec: "{github-refspec-branch}"
-          branch: "$commitHash"
-          submodule-disable: "{submodule-disable}"
-          submodule-recursive: "{submodule-recursive}"
-          submodule-timeout: "{submodule-timeout}"
-          choosing-strategy: default
-          jenkins-ssh-credential: "{github-ssh-credential}"
+      - cord-infra-github-pr-merge-scm:
+          project: '{project}'
           basedir: ''
 
     node: '{build-node}'
@@ -174,6 +97,10 @@
     concurrent: true
 
     builders:
+      - inject:
+          properties-content: |
+            SEMVER_STRICT={semver-strict}
+            BASEDIR=
       - shell: !include-raw-escape: jjb/shell/version-tag.sh
 
 # [EOF]
