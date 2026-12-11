@@ -1,0 +1,69 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+
+name: JJB Deploy
+
+# yamllint disable-line rule:truthy
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jjb-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  update-production-jenkins:
+    runs-on: ubuntu-latest
+    env:
+      JJB_VERSION: ${{ vars.JJB_VERSION }}
+      JJB_WORKERS: ${{ vars.JJB_WORKERS }}
+      JOBBUILDER_PROD_USR: ${{ vars.JOBBUILDER_PROD_USR }}
+      JOBBUILDER_PROD_PSW: ${{ secrets.JOBBUILDER_PROD_PSW }}
+      JOBBUILDER_JENKINS_URL: ${{ vars.JENKINS_URL }}
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Update production Jenkins jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          jjb_version="${JJB_VERSION:-6.4.3}"
+          python -m pip install --upgrade pip
+          pip install "jenkins-job-builder==${jjb_version}"
+          mkdir -p "${GITHUB_WORKSPACE}/.config/jenkins_jobs"
+          cat << EOF > "${GITHUB_WORKSPACE}/.config/jenkins_jobs/jenkins_jobs.ini"
+          [job_builder]
+          ignore_cache=True
+          keep_descriptions=False
+          include_path=.
+          recursive=True
+          query_plugins_info=False
+          config-xml=True
+
+          [jenkins]
+          user=${JOBBUILDER_PROD_USR}
+          password=${JOBBUILDER_PROD_PSW}
+          url=${JOBBUILDER_JENKINS_URL}
+          EOF
+          workers="${JJB_WORKERS:-0}"
+          jenkins-jobs \
+            --conf "${GITHUB_WORKSPACE}/.config/jenkins_jobs/jenkins_jobs.ini" \
+            update --recursive --delete-old --workers "${workers}" jjb/
+
+      - name: Remove temporary configuration
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "${GITHUB_WORKSPACE}/.config/jenkins_jobs/jenkins_jobs.ini"

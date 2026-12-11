@@ -175,12 +175,12 @@
       - string:
           name: volthaSystemTestsChange
           default: ''
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: ''
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
       - string:
           name: branch
@@ -328,7 +328,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}

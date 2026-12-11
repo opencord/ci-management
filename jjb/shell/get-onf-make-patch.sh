@@ -19,7 +19,7 @@
 
 ONF_MAKE_SUBDIR="lf/onf-make"
 PROJECT="${TEST_PROJECT:-}"
-REPO="https://gerrit.lfbroadband.org/$PROJECT"
+REPO="https://github.com/opencord/$PROJECT"
 
 cd $WORKSPACE
 git clone "$REPO" "$PROJECT"

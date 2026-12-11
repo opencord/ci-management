@@ -54,7 +54,7 @@
 
       - string:
           name: gitUrl
-          default: '{gerrit-server-url}/{project}'
+          default: '{git-server-url}/{project}'
           description: 'URL to the git repo'
 
       - string:

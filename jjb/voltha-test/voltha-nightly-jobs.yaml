@@ -29,7 +29,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -160,18 +160,18 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download delta from gerrit:voltha-system-tests, example value: "refs/changes/79/18779/13"'
+          description: 'Download delta from github:opencord/voltha-system-tests, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download delta from gerrit:voltha-helm-charts, example value: "refs/changes/32/19132/1"'
+          description: 'Download delta from github:opencord/voltha-helm-charts, example value: "refs/pull/123/head"'
 
       # NOTE is this needed/used?
       - string:
           name: cordTesterChange
           default: '{cordTesterChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
       # this is used in the Adtran DT job
       - string:
@@ -219,7 +219,7 @@
     id: build_voltha_pod_manual
     disabled: '{disable-job}'
     description: |
-                  Manual Build on POD {config-pod}, using pipeline/{pipeline-script} in {gerrit-server-url}/ci-management' <br /><br />
+                  Manual Build on POD {config-pod}, using pipeline/{pipeline-script} in {git-server-url}/ci-management' <br /><br />
                   Created from job-template {id} from ci-management/jjb/voltha-test/voltha-nightly-jobs.yaml <br />
                   Created by QA (Suchitra Vemuri) <br />
                   Copyright 2018-2024 Open Networking Foundation (ONF) and the ONF Contributors
@@ -256,7 +256,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -269,7 +269,7 @@
     id: build_voltha_pod_release_timer
     disabled: '{disable-job}'
     description: |
-                  Manual Build on POD {config-pod}, using pipeline/{pipeline-script} in {gerrit-server-url}/ci-management' <br /><br />
+                  Manual Build on POD {config-pod}, using pipeline/{pipeline-script} in {git-server-url}/ci-management' <br /><br />
                   Created from job-template {id} from ci-management/jjb/voltha-test/voltha-nightly-jobs.yaml <br />
                   Created by QA (Suchitra Vemuri) <br />
                   Copyright 2018-2024 Open Networking Foundation (ONF) and the ONF Contributors
@@ -306,7 +306,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -334,7 +334,7 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://gerrit.lfbroadband.org/voltha-test-manifest.git'
+    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -360,7 +360,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -441,17 +441,17 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: kindVolthaChange
           default: '{kindVolthaChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
       - string:
           name: cordTesterChange
           default: '{cordTesterChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
     concurrent: true
 
@@ -459,7 +459,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -486,7 +486,7 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/playground/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://gerrit.lfbroadband.org/voltha-test-manifest.git'
+    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -512,7 +512,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -593,17 +593,17 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: kindVolthaChange
           default: '{kindVolthaChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
       - string:
           name: cordTesterChange
           default: '{cordTesterChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
     concurrent: true
 
@@ -611,7 +611,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -639,7 +639,7 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://gerrit.lfbroadband.org/voltha-test-manifest.git'
+    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -663,7 +663,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -739,17 +739,17 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: kindVolthaChange
           default: '{kindVolthaChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
       - string:
           name: cordTesterChange
           default: '{cordTesterChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
     concurrent: true
 
@@ -757,7 +757,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -785,7 +785,7 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://gerrit.lfbroadband.org/voltha-test-manifest.git'
+    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -810,7 +810,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -891,24 +891,24 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: kindVolthaChange
           default: '{kindVolthaChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
 
       - string:
           name: cordTesterChange
           default: '{cordTesterChange}'
-          description: 'Download a change for gerrit in the kind-voltha repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the kind-voltha repo, example value: "refs/pull/123/head"'
     concurrent: true
 
     project-type: pipeline
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -922,7 +922,7 @@
     id: verify_voltha_pod_dmi_test
     disabled: '{disable-job}'
     description: |
-                  Manual Build on POD {config-pod}, using pipeline/{pipeline-script} in {gerrit-server-url}/ci-management' <br /><br />
+                  Manual Build on POD {config-pod}, using pipeline/{pipeline-script} in {git-server-url}/ci-management' <br /><br />
                   Created from job-template {id} from ci-management/jjb/voltha-test/voltha-nightly-jobs.yaml <br />
                   Created by QA (Suchitra Vemuri) <br />
                   Copyright 2018-2024 Open Networking Foundation (ONF) and the ONF Contributors
@@ -976,7 +976,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -1122,12 +1122,12 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/32/19132/1"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
       # this is used in the Adtran DT job
       - string:
@@ -1151,7 +1151,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
