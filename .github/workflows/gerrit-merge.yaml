@@ -52,7 +52,7 @@ permissions: read-all
 jobs:
   call-composed-ci-man-merge:
     # yamllint disable-line rule:line-length
-    uses: lfit/releng-reusable-workflows/.github/workflows/gerrit-ci-management-merge.yaml@f412e6f89527da7611a5f4a5f861de86d98d3e9e
+    uses: lfit/releng-reusable-workflows/.github/workflows/gerrit-ci-management-merge.yaml@a3c4d8f99fe87e0f434b78fec69f34a74098565a
     with:
       GERRIT_BRANCH: ${{ inputs.GERRIT_BRANCH }}
       GERRIT_CHANGE_ID: ${{ inputs.GERRIT_CHANGE_ID }}
