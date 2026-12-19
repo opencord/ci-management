@@ -41,9 +41,22 @@ pipeline {
             env.EXPECTED_SHA = env.mergeCommitHash
             env.IMAGE_TAG = env.mergeBranch ?: 'master'
           } else {
+            // Manual runs: a release tag ref is tagged by version and a branch
+            // gitRef by its name, so tag builds never overwrite branch images
+            // unless branchName is set explicitly.
             env.BUILD_REF = params.gitRef
             env.EXPECTED_SHA = ''
-            env.IMAGE_TAG = params.branchName ?: 'master'
+            String manualTag = (params.gitRef ?: '').replaceFirst('^refs/tags/', '')
+            if (params.branchName) {
+              env.IMAGE_TAG = params.branchName
+            } else if (manualTag ==~ /v?[0-9]+\.[0-9]+\.[0-9]+(-dev[0-9]+)?/) {
+              env.IMAGE_TAG = manualTag.replaceFirst('^v', '')
+            } else if (params.gitRef ==~ /[A-Za-z][A-Za-z0-9._-]*/ && !(params.gitRef ==~ /[0-9a-f]{7,40}/)) {
+              // gitRef names a branch (e.g. the default 'master')
+              env.IMAGE_TAG = params.gitRef
+            } else {
+              error('Set branchName for manual builds of a commit or non-release tag')
+            }
           }
         }
         checkout([

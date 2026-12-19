@@ -66,10 +66,11 @@
 
       - string:
           name: branchName
-          default: 'master'
+          default: ''
           description: >
-            Image tag for manual builds; webhook builds use the merged branch
-            or the release tag
+            Branch image tag for manual builds (leave empty to tag a release
+            gitRef by version); webhook builds use the merged branch or the
+            release tag
 
       - string:
           name: dockerRepo
