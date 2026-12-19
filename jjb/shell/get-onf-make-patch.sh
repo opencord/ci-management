@@ -17,6 +17,8 @@
 # get-onf-make-patch.sh - Pull the patch of onf-make that triggered the job
 # for testing
 
+set -eu -o pipefail
+
 ONF_MAKE_SUBDIR="lf/onf-make"
 PROJECT="${TEST_PROJECT:-}"
 REPO="https://github.com/opencord/$PROJECT"
@@ -26,8 +28,10 @@ git clone "$REPO" "$PROJECT"
 cd "$PROJECT"
 git submodule update --init
 
-REPO="https://gerrit.lfbroadband.org/onf-make"
+REPO="https://github.com/opencord/onf-make"
 
+# commitHash is the approved onf-make PR head SHA from the GitHub webhook.
 pushd "$ONF_MAKE_SUBDIR"
-git fetch "$REPO" "$GERRIT_REFSPEC" && git checkout FETCH_HEAD
+git fetch "$REPO" "${commitHash:?}"
+git checkout --detach FETCH_HEAD
 popd

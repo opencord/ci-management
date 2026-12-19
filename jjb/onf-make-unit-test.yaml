@@ -11,31 +11,24 @@
       Runs make with the following unit tests targets - '{unit-test-targets}'
 
     triggers:
-      - cord-infra-gerrit-trigger-patchset:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '^{project}$'
+      - cord-infra-github-pr-trigger:
+          project: '{project}'
           branch-regexp: '{branch-regexp}'
-          dependency-jobs: '{dependency-jobs}'
-          file-include-regexp: '{all-files-regexp}'
 
     properties:
       - cord-infra-properties:
           build-days-to-keep: '{build-days-to-keep}'
           artifact-num-to-keep: '{artifact-num-to-keep}'
+      - github:
+          url: '{git-server-url}/{project}'
 
     wrappers:
-      - lf-infra-wrappers:
+      - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
     scm:
-      - cord-infra-gerrit-scm:
-          git-url: '$GIT_URL/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-recursive: 'false'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-pr-scm:
+          project: '{project}'
           basedir: '{project}'
 
     node: '{build-node}'
@@ -43,6 +36,7 @@
     concurrent: true
 
     builders:
+      - github-notifier
       - inject:
           properties-content: |
             DEST_GOPATH={dest-gopath}
@@ -102,5 +96,7 @@
                 healthy: 50
                 unhealthy: 0
                 failing: 0
+      # Report status after publishers that can change the build result.
+      - github-notifier
 
 # [EOF]
