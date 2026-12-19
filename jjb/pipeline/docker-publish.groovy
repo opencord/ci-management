@@ -26,7 +26,8 @@ pipeline {
         script {
           // Webhook builds publish either a release tag or a merged branch.
           String pushedRef = env.ref ?: ''
-          if (pushedRef.startsWith('refs/tags/')) {
+          Boolean webhookTagBuild = pushedRef.startsWith('refs/tags/')
+          if (webhookTagBuild) {
             // Never let an arbitrary tag (e.g. 'master') overwrite branch images.
             if (!(pushedRef ==~ /refs\/tags\/v?[0-9]+\.[0-9]+\.[0-9]+(-dev[0-9]+)?/)) {
               error("Refusing to publish non-release tag ${pushedRef}")
@@ -72,9 +73,11 @@ pipeline {
               esac
             fi
           """
-          // Tag builds publish only the validated triggering tag. Other builds
-          // also publish release-format tags that point at HEAD.
-          env.GIT_TAGS = env.BUILD_REF.startsWith('refs/tags/') ? '' : sh(
+          // Webhook tag builds publish only the validated triggering tag. Other
+          // builds (merges and manual runs) also publish release-format tags
+          // that point at HEAD.
+          Boolean webhookTagBuild = (env.ref ?: '').startsWith('refs/tags/')
+          env.GIT_TAGS = webhookTagBuild ? '' : sh(
             script: '''
               cd "$projectName"
               git tag -l --points-at HEAD \\
@@ -106,7 +109,7 @@ pipeline {
 
           # Build w/tags if they exist
           set -f
-          for tag in \$GIT_TAGS
+          for tag in \${GIT_TAGS:-}
           do
             # remove leading 'v' on funky golang tags
             clean_tag="\${tag#v}"
@@ -138,7 +141,7 @@ pipeline {
 
               # Push w/tags if they exist
               set -f
-              for tag in \$GIT_TAGS
+              for tag in \${GIT_TAGS:-}
               do
                 # remove leading 'v' on funky golang tags
                 clean_tag="\${tag#v}"
