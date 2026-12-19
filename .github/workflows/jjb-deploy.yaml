@@ -19,12 +19,6 @@ concurrency:
 jobs:
   update-production-jenkins:
     runs-on: ubuntu-latest
-    env:
-      JJB_VERSION: ${{ vars.JJB_VERSION }}
-      JJB_WORKERS: ${{ vars.JJB_WORKERS }}
-      JOBBUILDER_PROD_USR: ${{ vars.JOBBUILDER_PROD_USR }}
-      JOBBUILDER_PROD_PSW: ${{ secrets.JOBBUILDER_PROD_PSW }}
-      JOBBUILDER_JENKINS_URL: ${{ vars.JENKINS_URL }}
     steps:
       - name: Check out repository and submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,8 +30,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Update production Jenkins jobs
+      - name: Install Jenkins Job Builder
         shell: bash
+        env:
+          JJB_VERSION: ${{ vars.JJB_VERSION }}
         run: |
           set -euo pipefail
           # Default to the versions pinned in requirements.txt for verification.
@@ -46,6 +42,17 @@ jobs:
           jjb_version="${JJB_VERSION:-${jjb_req#jenkins-job-builder==}}"
           python -m pip install --upgrade pip
           pip install "jenkins-job-builder==${jjb_version}" "${pyyaml_req}"
+
+      # Production credentials are only exposed to this step.
+      - name: Update production Jenkins jobs
+        shell: bash
+        env:
+          JJB_WORKERS: ${{ vars.JJB_WORKERS }}
+          JOBBUILDER_PROD_USR: ${{ vars.JOBBUILDER_PROD_USR }}
+          JOBBUILDER_PROD_PSW: ${{ secrets.JOBBUILDER_PROD_PSW }}
+          JOBBUILDER_JENKINS_URL: ${{ vars.JENKINS_URL }}
+        run: |
+          set -euo pipefail
           mkdir -p "${GITHUB_WORKSPACE}/.config/jenkins_jobs"
           cat << EOF > "${GITHUB_WORKSPACE}/.config/jenkins_jobs/jenkins_jobs.ini"
           [job_builder]

@@ -113,7 +113,7 @@
               value: $.pull_request.base.repo.name
             - type: JSONPath
               key: pullRequestNumber
-              value: $.number
+              value: $.pull_request.number
             - type: JSONPath
               key: '{github-pr-branch-variable}'
               value: $.pull_request.base.ref
@@ -132,7 +132,7 @@
           regex-filter-expression: >-
             (?mx)\Asubmitted,approved\n
             (?:OWNER|MEMBER|COLLABORATOR)\nopencord/\Q{project}\E\n
-            (?=(?:{branch-regexp})$)[^\n]+\n([0-9a-f]{{40}})\n\1\z
+            (?=(?:{branch-regexp})$)[^\n]+\n(?<reviewedsha>[0-9a-f]{{40}})\n\k<reviewedsha>\z
           cause: GitHub pull request
           token-credential-id: github-webhook-secret
 

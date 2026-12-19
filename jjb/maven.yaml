@@ -56,7 +56,6 @@
           maven-version: '{maven-version}'
 
     publishers:
-      - github-notifier
       - junit:
           results: "**/TEST-*.xml"
           allow-empty-results: '{junit-allow-empty-results}'
@@ -71,6 +70,8 @@
                 healthy: 50
                 unhealthy: 0
                 failing: 0
+      # Report status after publishers that can change the build result.
+      - github-notifier
 
 - job-template:
     id: maven-publish

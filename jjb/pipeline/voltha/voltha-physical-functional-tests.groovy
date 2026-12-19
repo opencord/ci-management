@@ -80,7 +80,8 @@ pipeline {
     stage('Download All the VOLTHA repos') {
       when {
         expression {
-          return "${branch}" == 'master';
+          // The manifest checkout only records changes; skip it when unset.
+          return "${branch}" == 'master' && params.manifestUrl;
         }
       }
       steps {

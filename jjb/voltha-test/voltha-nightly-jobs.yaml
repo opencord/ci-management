@@ -334,7 +334,8 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
+    # voltha-test-manifest is not available on GitHub; leave empty to skip it.
+    manifest-url: ''
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -486,7 +487,8 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/playground/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
+    # voltha-test-manifest is not available on GitHub; leave empty to skip it.
+    manifest-url: ''
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -639,7 +641,8 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
+    # voltha-test-manifest is not available on GitHub; leave empty to skip it.
+    manifest-url: ''
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'
@@ -785,7 +788,8 @@
     <<: *voltha-pipe-job-boiler-plate
     pipeline-script: 'voltha/voltha-physical-functional-tests.groovy'
     pipeline-branch: 'master'
-    manifest-url: 'https://github.com/opencord/voltha-test-manifest.git'
+    # voltha-test-manifest is not available on GitHub; leave empty to skip it.
+    manifest-url: ''
     manifest-branch: 'master'
 
     oltAdapterAppLabel: 'adapter-open-olt'

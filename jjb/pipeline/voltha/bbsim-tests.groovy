@@ -616,8 +616,8 @@ pipeline {
                 getVolthaCode([
                     branch: branchName(),
                     gerritProject: "${gerritProject}",
-                    gerritRefspec: env.pullRequestNumber ?
-                        "refs/pull/${env.pullRequestNumber}/head" : "${gerritRefspec}",
+                    // Test exactly the commit whose status is reported.
+                    gerritRefspec: githubStatusSha() ?: "${gerritRefspec}",
                     volthaSystemTestsChange: "${volthaSystemTestsChange}",
                     volthaHelmChartsChange: "${volthaHelmChartsChange}",
                 ])
@@ -833,6 +833,12 @@ pipeline {
             script {
                 try {
                     cleanupPortForward()
+                }
+                // groovylint-disable-next-line CatchThrowable
+                catch (Throwable err) {
+                    // Record the failure before the final status is reported.
+                    currentBuild.result = (err instanceof InterruptedException) ? 'ABORTED' : 'FAILURE'
+                    throw err
                 }
                 finally {
                     reportFinalGitHubStatus()

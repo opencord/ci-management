@@ -46,7 +46,6 @@
       - shell: !include-raw-escape: shell/make-unit.sh
 
     publishers:
-      - github-notifier
       - junit:
           results: "**/*results.xml,**/*report.xml"
           allow-empty-results: '{junit-allow-empty-results}'
@@ -95,5 +94,7 @@
                 healthy: 50
                 unhealthy: 0
                 failing: 0
+      # Report status after publishers that can change the build result.
+      - github-notifier
 
 # [EOF]
