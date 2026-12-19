@@ -122,7 +122,8 @@ member, or collaborator submits an approval review for the current PR head
 commit; pushing a new commit requires a new approval. PR jobs do not receive
 SSH-agent credentials. Merge and tag jobs match their configured repositories
 and target branches or tag names before starting a build. Docker publishing
-builds branch images on PR merges and release images on release-tag pushes.
+builds branch images on PR merges and release images on SemVer release-tag
+pushes (`X.Y.Z`, `vX.Y.Z`, or `-devN` drafts); other tags are ignored.
 
 Configure the Jenkins GitHub plugin with permission to write commit statuses
 for verification jobs, including the VOLTHA sanity-test pipeline. Use the

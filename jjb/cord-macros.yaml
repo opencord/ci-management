@@ -137,6 +137,7 @@
           token-credential-id: github-webhook-secret
 
 # Trigger publishers after version-tag pushes the release tag.
+# Only SemVer release tags (optionally v-prefixed or -devN drafts) match.
 - trigger:
     name: cord-infra-github-tag-trigger
     triggers:
@@ -160,7 +161,7 @@
               value: $.ref
           regex-filter-text: "$ref,$repoOwner\n$repoName\n$commitHash"
           regex-filter-expression: >-
-            (?mx)\Arefs/tags/[^\n]+,opencord\n
+            (?mx)\Arefs/tags/v?[0-9]+\.[0-9]+\.[0-9]+(?:-dev[0-9]+)?,opencord\n
             (?=(?:{project-regexp})\n)[^\n]+\n[0-9a-f]{{40}}\z
           cause: GitHub release tag created
           token-credential-id: github-webhook-secret
@@ -211,7 +212,7 @@
             (?=(?:{project-regexp})$)[A-Za-z0-9_.-]+\n
             (?=(?:{branch-regexp})$)[^\n]+\n[0-9a-f]{{40}}\n,[^\n]*\n[^\n]*\n
             |
-            ,,\n\n\n\nrefs/tags/[^\n]+,opencord\n
+            ,,\n\n\n\nrefs/tags/v?[0-9]+\.[0-9]+\.[0-9]+(?:-dev[0-9]+)?,opencord\n
             (?=(?:{project-regexp})$)[A-Za-z0-9_.-]+\n[0-9a-f]{{40}}
             )\z
           cause: GitHub pull request merged or release tag created

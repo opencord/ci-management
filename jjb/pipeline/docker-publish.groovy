@@ -27,6 +27,10 @@ pipeline {
           // Webhook builds publish either a release tag or a merged branch.
           String pushedRef = env.ref ?: ''
           if (pushedRef.startsWith('refs/tags/')) {
+            // Never let an arbitrary tag (e.g. 'master') overwrite branch images.
+            if (!(pushedRef ==~ /refs\/tags\/v?[0-9]+\.[0-9]+\.[0-9]+(-dev[0-9]+)?/)) {
+              error("Refusing to publish non-release tag ${pushedRef}")
+            }
             env.BUILD_REF = pushedRef
             env.EXPECTED_SHA = env.tagCommitHash ?: ''
             env.IMAGE_TAG = pushedRef.replaceFirst('^refs/tags/', '')
