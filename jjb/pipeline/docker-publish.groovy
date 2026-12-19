@@ -23,13 +23,30 @@ pipeline {
 
     stage('checkout') {
       steps {
+        script {
+          // Webhook builds publish either a release tag or a merged branch.
+          String pushedRef = env.ref ?: ''
+          if (pushedRef.startsWith('refs/tags/')) {
+            env.BUILD_REF = pushedRef
+            env.EXPECTED_SHA = env.tagCommitHash ?: ''
+            env.IMAGE_TAG = pushedRef.replaceFirst('^refs/tags/', '')
+          } else if (env.mergeCommitHash) {
+            env.BUILD_REF = env.mergeCommitHash
+            env.EXPECTED_SHA = env.mergeCommitHash
+            env.IMAGE_TAG = env.mergeBranch ?: 'master'
+          } else {
+            env.BUILD_REF = params.gitRef
+            env.EXPECTED_SHA = ''
+            env.IMAGE_TAG = params.branchName ?: 'master'
+          }
+        }
         checkout([
           $class: 'GitSCM',
           userRemoteConfigs: [[
             url: "${params.gitUrl}",
             refspec: '+refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*'
           ]],
-          branches: [[ name: env.tagName ?: params.gitRef ]],
+          branches: [[ name: env.BUILD_REF ]],
           extensions: [
             [$class: 'WipeWorkspace'],
             [$class: 'RelativeTargetDirectory', relativeTargetDir: "${params.projectName}"],
@@ -41,15 +58,16 @@ pipeline {
           sh """
             set -eu
             cd "$projectName"
-            if [ -n "\${commitHash:-}" ]; then
-              tag="\${tagName#refs/tags/}"
-              git fetch origin "refs/tags/\$tag:refs/tags/\$tag"
-              test "\$(git rev-parse HEAD)" = "\$commitHash"
-              test "\$(git rev-parse "\$tag^{commit}")" = "\$commitHash"
+            if [ -n "\${EXPECTED_SHA:-}" ]; then
+              test "\$(git rev-parse HEAD)" = "\$EXPECTED_SHA"
+              case "\$BUILD_REF" in
+                refs/tags/*)
+                  test "\$(git rev-parse "\$BUILD_REF^{commit}")" = "\$EXPECTED_SHA"
+                  ;;
+              esac
             fi
           """
           git_tags = sh(script:"cd $projectName; git tag -l --points-at HEAD", returnStdout: true).trim()
-          env.IMAGE_TAG = (env.tagName ?: params.branchName ?: 'master').replaceFirst('^refs/tags/', '')
         }
       }
     }

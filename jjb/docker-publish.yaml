@@ -29,8 +29,9 @@
       script pipeline/docker-publish.groovy
 
     triggers:
-      - cord-infra-github-tag-trigger:
+      - cord-infra-github-merge-or-tag-trigger:
           project-regexp: '^\Q{project}\E$'
+          branch-regexp: '{all-branches-regexp}'
 
     properties:
       - cord-infra-properties:
@@ -65,8 +66,10 @@
 
       - string:
           name: branchName
-          default: '$tagName'
-          description: 'Release tag to use for image tagging'
+          default: 'master'
+          description: >
+            Image tag for manual builds; webhook builds use the merged branch
+            or the release tag
 
       - string:
           name: dockerRepo

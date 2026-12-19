@@ -40,9 +40,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jjb_version="${JJB_VERSION:-6.4.3}"
+          # Default to the versions pinned in requirements.txt for verification.
+          jjb_req="$(grep -E '^jenkins-job-builder==' requirements.txt)"
+          pyyaml_req="$(grep -E '^PyYAML' requirements.txt)"
+          jjb_version="${JJB_VERSION:-${jjb_req#jenkins-job-builder==}}"
           python -m pip install --upgrade pip
-          pip install "jenkins-job-builder==${jjb_version}" "PyYAML<6.0.5"
+          pip install "jenkins-job-builder==${jjb_version}" "${pyyaml_req}"
           mkdir -p "${GITHUB_WORKSPACE}/.config/jenkins_jobs"
           cat << EOF > "${GITHUB_WORKSPACE}/.config/jenkins_jobs/jenkins_jobs.ini"
           [job_builder]

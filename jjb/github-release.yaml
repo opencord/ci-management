@@ -42,6 +42,7 @@
           #!/usr/bin/env bash
           set -eu -o pipefail
           case "$tagName" in refs/tags/*) ;; *) exit 1 ;; esac
+          cd "$WORKSPACE/{project}"
           git fetch origin "$tagName:$tagName"
           test "$(git rev-parse HEAD)" = "$commitHash"
           test "$(git rev-parse "$tagName^0")" = "$commitHash"

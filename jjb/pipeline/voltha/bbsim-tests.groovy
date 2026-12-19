@@ -37,18 +37,54 @@ String clusterName = 'kind-ci'
 //   as a guarantee release jobs are running in an expected sandbox.
 // -----------------------------------------------------------------------
 String branchName() {
-    def validBranches = ["master", "voltha-2.15"]
+    def validBranches = ["master", "voltha-2.15", "voltha-2.14", "python312-update"]
 
-    // "${branch}" is assigned by jenkins
-    if (!validBranches.contains(branch)) {
+    // An explicit branch parameter overrides the PR base branch from the webhook.
+    String br = params.branch ?: env.branchName ?: 'master'
+    if (!validBranches.contains(br)) {
         String err = [
             'ERROR: Detected invalid branch',
-            "(expected=[${br}] != found=[${branch}])"
+            "(expected=${validBranches} != found=[${br}])"
         ].join(' ')
         throw new Exception(err) // groovylint-disable-line ThrowException
     }
 
-    return (branch)
+    return (br)
+}
+
+// -----------------------------------------------------------------------
+// Intent: Return the PR head commit SHA to report GitHub status against,
+//   or an empty string when the build is not for a GitHub PR commit.
+// -----------------------------------------------------------------------
+String githubStatusSha() {
+    String sha = env.headSha ?: env.commitHash ?: params.commitHash ?: ''
+    return (params.gerritProject && sha ==~ /[0-9a-f]{40}/) ? sha : ''
+}
+
+// -----------------------------------------------------------------------
+// Intent: Publish a GitHub commit status for the change under test.
+// -----------------------------------------------------------------------
+void reportGitHubStatus(String state, String message) {
+    String sha = githubStatusSha()
+    if (!sha) {
+        return
+    }
+    step([$class: 'GitHubCommitStatusSetter',
+        commitShaSource: [$class: 'ManuallyEnteredShaSource', sha: sha],
+        contextSource: [$class: 'ManuallyEnteredCommitContextSource', context: "${env.JOB_NAME}"],
+        reposSource: [$class: 'ManuallyEnteredRepositorySource',
+            url: "https://github.com/opencord/${params.gerritProject}"],
+        statusResultSource: [$class: 'ConditionalStatusResultSource',
+            results: [[$class: 'AnyBuildResult', state: state, message: message]]]])
+}
+
+// -----------------------------------------------------------------------
+// Intent: Publish the final GitHub status from the build's current result.
+// -----------------------------------------------------------------------
+void reportFinalGitHubStatus() {
+    Map states = [SUCCESS: 'SUCCESS', UNSTABLE: 'FAILURE', FAILURE: 'FAILURE']
+    String result = currentBuild.currentResult
+    reportGitHubStatus(states[result] ?: 'ERROR', "VOLTHA sanity test ${result.toLowerCase()}")
 }
 
 // -----------------------------------------------------------------------
@@ -270,20 +306,20 @@ _TAG=kail-startup kail -n ${infraNamespace} -n ${volthaNamespace} > "$onosLog" &
                     // if we're downloading a voltha-helm-charts patch,
                     // install from a local copy of the charts
                     Boolean localCharts = false
+                    String branchName = branchName()
+                    Boolean isRelease = isReleaseBranch(branchName)
 
                     if (volthaHelmChartsChange != ''
                         || gerritProject == 'voltha-helm-charts'
-                        || isReleaseBranch(branch) // branch != 'master'
+                        || isRelease // branch != 'master'
                     ) {
                         localCharts = true
                     }
 
-                    String branchName = branchName()
-                    Boolean isRelease = isReleaseBranch(branch)
                     println([
                         " ** localCharts=${localCharts}",
                         "branchName=${branchName}",
-                        "branch=${branch}",
+                        "branch=${branchName}",
                         "branch=isReleaseBranch=${isRelease}",
                     ].join(', '))
 
@@ -565,19 +601,11 @@ pipeline {
 
         stage('Set GitHub status pending') {
             when {
-                expression { return gerritProject && (env.headSha || commitHash || gerritRefspec) }
+                expression { return githubStatusSha() != '' }
             }
             steps {
                 script {
-                    step([$class: 'GitHubCommitStatusSetter',
-                        commitShaSource: [$class: 'ManuallyEnteredShaSource',
-                            sha: "${env.headSha ?: commitHash ?: gerritRefspec}"],
-                        contextSource: [$class: 'ManuallyEnteredCommitContextSource', context: "${env.JOB_NAME}"],
-                        reposSource: [$class: 'ManuallyEnteredRepositorySource',
-                            url: "https://github.com/opencord/${gerritProject}"],
-                        statusResultSource: [$class: 'ConditionalStatusResultSource',
-                            results: [[$class: 'AnyBuildResult', state: 'PENDING',
-                                message: 'VOLTHA sanity test running']]]])
+                    reportGitHubStatus('PENDING', 'VOLTHA sanity test running')
                 }
             }
         }
@@ -586,7 +614,7 @@ pipeline {
             steps {
                 enter('getVolthaCode')
                 getVolthaCode([
-                    branch: "${branch}",
+                    branch: branchName(),
                     gerritProject: "${gerritProject}",
                     gerritRefspec: env.pullRequestNumber ?
                         "refs/pull/${env.pullRequestNumber}/head" : "${gerritRefspec}",
@@ -664,9 +692,9 @@ pipeline {
                     String branchName = branchName()
                     String iam = getIam('Install Tools')
 
-                    println("${iam}: ENTER (branch=$branch)")
-                    installKind(branch)   // needed early by stage(Cleanup)
-                    println("${iam}: LEAVE (branch=$branch)")
+                    println("${iam}: ENTER (branch=$branchName)")
+                    installKind(branchName)   // needed early by stage(Cleanup)
+                    println("${iam}: LEAVE (branch=$branchName)")
                 } // script
             } // steps
         } // stage
@@ -701,10 +729,11 @@ pipeline {
             steps {
                 script {
                     String iam = getIam('Replace voltctl')
+                    String branchName = branchName()
 
-                    println("${iam} Running: installVoltctl($branch)")
+                    println("${iam} Running: installVoltctl($branchName)")
                     println("${iam}: ENTER")
-                    installVoltctl("$branch")
+                    installVoltctl(branchName)
                     println("${iam}: LEAVE")
                 } // script
             } // step
@@ -796,21 +825,19 @@ pipeline {
             collectArtifacts('failed')
         }
         always {
-            script {
-                if (gerritProject && (env.headSha || commitHash || gerritRefspec)) {
-                    step([$class: 'GitHubCommitStatusSetter',
-                        commitShaSource: [$class: 'ManuallyEnteredShaSource',
-                            sha: "${env.headSha ?: commitHash ?: gerritRefspec}"],
-                        contextSource: [$class: 'ManuallyEnteredCommitContextSource', context: "${env.JOB_NAME}"],
-                        reposSource: [$class: 'ManuallyEnteredRepositorySource',
-                            url: "https://github.com/opencord/${gerritProject}"],
-                        statusResultSource: [$class: 'DefaultStatusResultSource']])
-                }
-            }
             collectArtifacts('always')
         }
+        // cleanup runs after all other post conditions, so the reported
+        // status reflects artifact/Robot processing results.
         cleanup {
-            script { cleanupPortForward() }
+            script {
+                try {
+                    cleanupPortForward()
+                }
+                finally {
+                    reportFinalGitHubStatus()
+                }
+            }
         }
     }
 } // pipeline

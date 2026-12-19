@@ -123,12 +123,16 @@
             - type: JSONPath
               key: headSha
               value: $.pull_request.head.sha
+            - type: JSONPath
+              key: reviewedSha
+              value: $.review.commit_id
+          # Only schedule when the approval applies to the current PR head.
           regex-filter-text: "$action,$reviewState\n$reviewerAssociation\n$baseRepository\n\
-            ${github-pr-branch-variable}\n${github-pr-revision-variable}"
+            ${github-pr-branch-variable}\n$reviewedSha\n${github-pr-revision-variable}"
           regex-filter-expression: >-
             (?mx)\Asubmitted,approved\n
             (?:OWNER|MEMBER|COLLABORATOR)\nopencord/\Q{project}\E\n
-            (?=(?:{branch-regexp})$)[^\n]+\n[0-9a-f]{{40}}\z
+            (?=(?:{branch-regexp})$)[^\n]+\n([0-9a-f]{{40}})\n\1\z
           cause: GitHub pull request
           token-credential-id: github-webhook-secret
 
@@ -147,17 +151,70 @@
             - type: JSONPath
               key: repoName
               value: $.repository.name
+            # $.after is the tag object for annotated tags; use the tagged commit.
             - type: JSONPath
               key: commitHash
-              value: $.after
+              value: $.head_commit.id
             - type: JSONPath
               key: tagName
               value: $.ref
           regex-filter-text: "$ref,$repoOwner\n$repoName\n$commitHash"
           regex-filter-expression: >-
             (?mx)\Arefs/tags/[^\n]+,opencord\n
-            (?=(?:{project-regexp})\n)[^\n]+\n(?!0{{40}}\z)[0-9a-f]{{40}}\z
+            (?=(?:{project-regexp})\n)[^\n]+\n[0-9a-f]{{40}}\z
           cause: GitHub release tag created
+          token-credential-id: github-webhook-secret
+
+# Trigger image publishing on GitHub PR merges (branch images) and on
+# release-tag pushes (release images). Jenkins keeps one trigger instance
+# per trigger type, so both events share one webhook trigger.
+- trigger:
+    name: cord-infra-github-merge-or-tag-trigger
+    triggers:
+      - generic-webhook-trigger:
+          post-content-params:
+            - type: JSONPath
+              key: action
+              value: $.action
+            - type: JSONPath
+              key: merged
+              value: $.pull_request.merged
+            - type: JSONPath
+              key: mergeRepoOwner
+              value: $.pull_request.base.repo.owner.login
+            - type: JSONPath
+              key: mergeRepoName
+              value: $.pull_request.base.repo.name
+            - type: JSONPath
+              key: mergeBranch
+              value: $.pull_request.base.ref
+            - type: JSONPath
+              key: mergeCommitHash
+              value: $.pull_request.merge_commit_sha
+            - type: JSONPath
+              key: ref
+              value: $.ref
+            - type: JSONPath
+              key: tagRepoOwner
+              value: $.repository.owner.login
+            - type: JSONPath
+              key: tagRepoName
+              value: $.repository.name
+            - type: JSONPath
+              key: tagCommitHash
+              value: $.head_commit.id
+          regex-filter-text: "$action,$merged,$mergeRepoOwner\n$mergeRepoName\n$mergeBranch\n\
+            $mergeCommitHash\n$ref,$tagRepoOwner\n$tagRepoName\n$tagCommitHash"
+          regex-filter-expression: >-
+            (?mx)\A(?:
+            closed,true,opencord\n
+            (?=(?:{project-regexp})$)[A-Za-z0-9_.-]+\n
+            (?=(?:{branch-regexp})$)[^\n]+\n[0-9a-f]{{40}}\n,[^\n]*\n[^\n]*\n
+            |
+            ,,\n\n\n\nrefs/tags/[^\n]+,opencord\n
+            (?=(?:{project-regexp})$)[A-Za-z0-9_.-]+\n[0-9a-f]{{40}}
+            )\z
+          cause: GitHub pull request merged or release tag created
           token-credential-id: github-webhook-secret
 
 # Trigger on GitHub PR merge

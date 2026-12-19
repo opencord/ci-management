@@ -115,12 +115,14 @@ There are a few useful macros defined in `jjb/cord-macros.yml`
 ### GitHub webhook jobs
 
 The GitHub trigger macros use the Jenkins Generic Webhook Trigger plugin with
-The `github-webhook-secret` Secret Text credential. Configure GitHub webhooks
-for `pull_request_review` and `push` events through the authenticated webhook
-endpoint. PR verification starts only after an owner, member, or collaborator
-submits an approval review. PR jobs do not receive SSH-agent credentials.
-Merge and tag jobs match their configured repositories and target branches or
-tag names before starting a build.
+the `github-webhook-secret` Secret Text credential. Configure GitHub webhooks
+for `pull_request`, `pull_request_review`, and `push` events through the
+authenticated webhook endpoint. PR verification starts only after an owner,
+member, or collaborator submits an approval review for the current PR head
+commit; pushing a new commit requires a new approval. PR jobs do not receive
+SSH-agent credentials. Merge and tag jobs match their configured repositories
+and target branches or tag names before starting a build. Docker publishing
+builds branch images on PR merges and release images on release-tag pushes.
 
 Configure the Jenkins GitHub plugin with permission to write commit statuses
 for verification jobs, including the VOLTHA sanity-test pipeline. Use the

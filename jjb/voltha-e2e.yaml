@@ -1293,7 +1293,7 @@
     build-node: 'ubuntu22.04-basebuild-8c-15g'
     pipeline-script: 'voltha/bbsim-tests.groovy'
     pipeline-branch: 'master'
-    override-branch: 'master'
+    override-branch: ''
     sandbox: true
     build-timeout: 20
     timeout: 50
@@ -1389,7 +1389,7 @@
       - string:
           name: branch
           default: '{override-branch}'
-          description: 'Name of the branch to use'
+          description: 'Branch to test against (empty uses the PR base branch)'
 
       # test configuration
       # this is a parameter to drive the test execution, VOLTHA is redeployed each time with
