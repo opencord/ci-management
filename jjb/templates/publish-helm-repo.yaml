@@ -28,6 +28,9 @@
           ssh_credential_list:
             - 'new-cord-jenkins-ssh'
 
+    parameters:
+      - cord-infra-github-commit-parameter
+
     scm:
       - cord-infra-github-pr-merge-scm:
           repository: '{project}'

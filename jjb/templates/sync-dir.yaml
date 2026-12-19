@@ -12,6 +12,7 @@
       After merge run a build step then upload files to a directory remote server.
 
     parameters:
+      - cord-infra-github-commit-parameter
       - string:
           name: BUILD_COMMAND
           default: '{build-command}'

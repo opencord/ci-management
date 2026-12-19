@@ -26,6 +26,9 @@
       - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
 
+    parameters:
+      - cord-infra-github-commit-parameter
+
     scm:
       - cord-infra-github-pr-scm:
           project: '{project}'

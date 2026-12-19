@@ -28,6 +28,9 @@
               credential-id: github-release-2025
               variable: GITHUB_TOKEN
 
+    parameters:
+      - cord-infra-github-tag-parameters
+
     scm:
       - cord-infra-github-tag-scm:
           repository: '{project}'

@@ -255,6 +255,34 @@
           cause: GitHub pull request merged
           token-credential-id: github-webhook-secret
 
+# Generic Webhook Trigger values are only available to SCM checkout when
+# they are declared as job parameters.
+- parameter:
+    name: cord-infra-github-commit-parameter
+    parameters:
+      - string:
+          name: commitHash
+          default: ''
+          description: 'Commit SHA to check out (set by the GitHub webhook)'
+
+- parameter:
+    name: cord-infra-github-repo-commit-parameters
+    parameters:
+      - string:
+          name: repoName
+          default: ''
+          description: 'Repository to check out (set by the GitHub webhook)'
+      - cord-infra-github-commit-parameter
+
+- parameter:
+    name: cord-infra-github-tag-parameters
+    parameters:
+      - string:
+          name: tagName
+          default: ''
+          description: 'Release tag ref to check out (set by the GitHub webhook)'
+      - cord-infra-github-commit-parameter
+
 - scm:
     name: cord-infra-github-pr-scm
     scm:

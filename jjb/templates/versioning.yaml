@@ -46,6 +46,9 @@
       - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
 
+    parameters:
+      - cord-infra-github-commit-parameter
+
     scm:
       - cord-infra-github-pr-scm:
           project: '{project}'
@@ -89,6 +92,9 @@
       - lf-infra-wrappers:
           build-timeout: '{build-timeout}'
           jenkins-ssh-credential: '{jenkins-ssh-credential}'
+
+    parameters:
+      - cord-infra-github-repo-commit-parameters
 
     scm:
       - cord-infra-github-pr-merge-scm:

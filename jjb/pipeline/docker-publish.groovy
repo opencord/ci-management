@@ -33,7 +33,8 @@ pipeline {
             }
             env.BUILD_REF = pushedRef
             env.EXPECTED_SHA = env.tagCommitHash ?: ''
-            env.IMAGE_TAG = pushedRef.replaceFirst('^refs/tags/', '')
+            // remove leading 'v' on golang-style tags
+            env.IMAGE_TAG = pushedRef.replaceFirst('^refs/tags/v?', '')
           } else if (env.mergeCommitHash) {
             env.BUILD_REF = env.mergeCommitHash
             env.EXPECTED_SHA = env.mergeCommitHash
@@ -71,7 +72,15 @@ pipeline {
               esac
             fi
           """
-          git_tags = sh(script:"cd $projectName; git tag -l --points-at HEAD", returnStdout: true).trim()
+          // Tag builds publish only the validated triggering tag. Other builds
+          // also publish release-format tags that point at HEAD.
+          env.GIT_TAGS = env.BUILD_REF.startsWith('refs/tags/') ? '' : sh(
+            script: '''
+              cd "$projectName"
+              git tag -l --points-at HEAD \\
+                | grep -E '^v?[0-9]+[.][0-9]+[.][0-9]+(-dev[0-9]+)?$' || true
+            ''',
+            returnStdout: true).trim()
         }
       }
     }
@@ -89,24 +98,21 @@ pipeline {
           export DOCKER_REGISTRY="$dockerRegistry"
           export DOCKER_REPOSITORY="$dockerRepo/"
 
+          # Webhook-derived values are read from the environment, never
+          # interpolated into this script.
           # Build w/branch
           echo "Building image with branch"
-          $extraEnvironmentVars DOCKER_TAG="$IMAGE_TAG" make docker-build 2>&1 | tee "$WORKSPACE/docker-build.log"
+          $extraEnvironmentVars DOCKER_TAG="\$IMAGE_TAG" make docker-build 2>&1 | tee "$WORKSPACE/docker-build.log"
 
           # Build w/tags if they exist
-          if [ -n "$git_tags" ]
-          echo "Tags found in git, building:"
-          echo "$git_tags"
-
-          then
-            for tag in $git_tags
-            do
-              # remove leading 'v' on funky golang tags
-              clean_tag=\$(echo \$tag | sed 's/^v//g')
-              echo "Building image with tag: \$clean_tag (should reuse cached layers)"
-              $extraEnvironmentVars DOCKER_TAG="\$clean_tag" make docker-build
-            done
-          fi
+          set -f
+          for tag in \$GIT_TAGS
+          do
+            # remove leading 'v' on funky golang tags
+            clean_tag="\${tag#v}"
+            echo "Building image with tag: \$clean_tag (should reuse cached layers)"
+            $extraEnvironmentVars DOCKER_TAG="\$clean_tag" make docker-build
+          done
         """)
       }
     }
@@ -128,21 +134,17 @@ pipeline {
 
               # Push w/branch
               echo "Pushing image with branch"
-              $extraEnvironmentVars DOCKER_TAG="$IMAGE_TAG" make docker-push 2>&1 | tee "$WORKSPACE/docker-push.log"
+              $extraEnvironmentVars DOCKER_TAG="\$IMAGE_TAG" make docker-push 2>&1 | tee "$WORKSPACE/docker-push.log"
 
               # Push w/tags if they exist
-              if [ -n "$git_tags" ]
-              echo "Tags found in git, pushing:"
-              echo "$git_tags"
-              then
-                for tag in $git_tags
-                do
-                  # remove leading 'v' on funky golang tags
-                  clean_tag=\$(echo \$tag | sed 's/^v//g')
-                  echo "Pushing image with tag: \$clean_tag (should reuse cached layers)"
-                  $extraEnvironmentVars DOCKER_TAG="\$clean_tag" make docker-push
-                done
-              fi
+              set -f
+              for tag in \$GIT_TAGS
+              do
+                # remove leading 'v' on funky golang tags
+                clean_tag="\${tag#v}"
+                echo "Pushing image with tag: \$clean_tag (should reuse cached layers)"
+                $extraEnvironmentVars DOCKER_TAG="\$clean_tag" make docker-push
+              done
             """)
           }
         }
