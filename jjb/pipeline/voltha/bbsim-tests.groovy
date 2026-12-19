@@ -620,6 +620,7 @@ pipeline {
                     gerritRefspec: githubStatusSha() ?: "${gerritRefspec}",
                     volthaSystemTestsChange: "${volthaSystemTestsChange}",
                     volthaHelmChartsChange: "${volthaHelmChartsChange}",
+                    volthaHelmChartsBranch: params.volthaHelmChartsBranch ?: '',
                 ])
                 leave('getVolthaCode')
             }

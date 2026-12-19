@@ -72,6 +72,8 @@ def wrapped(Map config)
         gerritRefspec: "",
         volthaSystemTestsChange: "",
         volthaHelmChartsChange: "",
+        // Empty uses branch; set when the charts repo lacks the test branch.
+        volthaHelmChartsBranch: "",
     ]
 
     def cfg = defaultConfig + config
@@ -186,13 +188,14 @@ def wrapped(Map config)
     // -----------------------------------------------------------------------
     stage('Clone voltha-helm-charts')
     {
-        enter("Clone voltha-helm-charts @ BRANCH=[${cfg.branch}]")
+        String chartsBranch = cfg.volthaHelmChartsBranch ?: cfg.branch
+        enter("Clone voltha-helm-charts @ BRANCH=[${chartsBranch}]")
         repo_vhc = 'https://github.com/opencord/voltha-helm-charts'
 
         checkout([
             $class: 'GitSCM',
             userRemoteConfigs: [[ url:repo_vhc ]],
-            branches: [[ name: "${cfg.branch}", ]],
+            branches: [[ name: "${chartsBranch}", ]],
             extensions: [
                 [$class: 'WipeWorkspace'],
                 [$class: 'RelativeTargetDirectory', relativeTargetDir: "voltha-helm-charts"],
@@ -207,7 +210,7 @@ def wrapped(Map config)
             checkoutPatch(cfg.gerritProject, cfg.gerritRefspec)
         }
 
-        leave("Clone voltha-helm-charts @ BRANCH=[${cfg.branch}]")
+        leave("Clone voltha-helm-charts @ BRANCH=[${chartsBranch}]")
     }
 }
 

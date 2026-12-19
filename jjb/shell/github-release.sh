@@ -318,10 +318,16 @@ function getGitVersion()
         get_version __ver
 
     elif [[ -v WORKSPACE ]] && [[ -v GITHUB_TOKEN ]]; then # i_am_jenkins
-        local path="$GERRIT_PROJECT"
-        pushd "$path" || { error "pushd GERRIT_PROJECT= failed $(declare -p path)"; }
-        __ver="$(git tag -l --points-at HEAD)"
-        popd || { error "popd GERRIT_PROJECT= failed"; }
+        if [[ -n "${tagName:-}" ]]; then
+            # Use the validated release tag that triggered this build; other
+            # tags may also point at HEAD.
+            __ver="${tagName#refs/tags/}"
+        else
+            local path="$GERRIT_PROJECT"
+            pushd "$path" || { error "pushd GERRIT_PROJECT= failed $(declare -p path)"; }
+            __ver="$(git tag -l --points-at HEAD)"
+            popd || { error "popd GERRIT_PROJECT= failed"; }
+        fi
 
     elif [[ -v argv_version_file ]]; then # local debug
         [[ ! -f VERSION ]] && error "./VERSION file not found"

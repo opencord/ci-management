@@ -1302,6 +1302,7 @@
     logLevel: 'INFO'
     volthaSystemTestsChange: ''
     volthaHelmChartsChange: ''
+    volthaHelmChartsBranch: ''
     extraHelmFlags: ''
     enableMacLearning: false
     withMonitoring: false
@@ -1385,6 +1386,11 @@
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
           description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
+
+      - string:
+          name: volthaHelmChartsBranch
+          default: '{volthaHelmChartsBranch}'
+          description: 'voltha-helm-charts branch to use (empty uses the test branch)'
 
       - string:
           name: branch
