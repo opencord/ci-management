@@ -17,7 +17,7 @@
 # SPDX-FileCopyrightText: 2024 Open Networking Foundation (ONF) and the ONF Contributors
 # SPDX-License-Identifier: Apache-2.0
 # -----------------------------------------------------------------------
-# https://gerrit.lfbroadband.org/plugins/gitiles/onf-make
+# https://github.com/opencord/onf-make
 # ONF.makefile.version = 1.0
 # -----------------------------------------------------------------------
 

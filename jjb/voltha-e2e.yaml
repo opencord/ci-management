@@ -26,7 +26,7 @@
 - _voltha_214_common: &voltha_214_common
     name: voltha-2.14-common
     pipeline-script: 'voltha/bbsim-tests.groovy'
-    pipeline-branch: 'voltha-2.14'
+    pipeline-branch: 'master'
     code-branch: 'voltha-2.14'
     time-trigger: "H H * * 6"
 
@@ -1164,9 +1164,8 @@
           artifact-num-to-keep: '{big-artifact-num-to-keep}'
 
     wrappers:
-      - lf-infra-wrappers:
+      - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
     parameters:
       - string:
@@ -1207,7 +1206,7 @@
       - string:
           name: gerritRefspec
           default: '{gerritRefspec}'
-          description: 'PatchSet REFSPEC in Gerrit, example value: "refs/changes/79/18779/13"'
+          description: 'Git refspec of the change under test, example value: "refs/pull/123/head"'
 
       # applicable for voltha-2.9 (excluding) onwards
       - bool:
@@ -1223,12 +1222,12 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
       - string:
           name: olts
@@ -1261,7 +1260,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -1294,7 +1293,7 @@
     build-node: 'ubuntu22.04-basebuild-8c-15g'
     pipeline-script: 'voltha/bbsim-tests.groovy'
     pipeline-branch: 'master'
-    override-branch: '$GERRIT_BRANCH'
+    override-branch: ''
     sandbox: true
     build-timeout: 20
     timeout: 50
@@ -1303,6 +1302,7 @@
     logLevel: 'INFO'
     volthaSystemTestsChange: ''
     volthaHelmChartsChange: ''
+    volthaHelmChartsBranch: ''
     extraHelmFlags: ''
     enableMacLearning: false
     withMonitoring: false
@@ -1337,9 +1337,8 @@
           artifact-num-to-keep: '{artifact-num-to-keep}'
 
     wrappers:
-      - lf-infra-wrappers:
+      - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
 
     parameters:
       - string:
@@ -1349,13 +1348,18 @@
 
       - string:
           name: gerritProject
-          default: '$GERRIT_PROJECT'
-          description: 'Name of the Gerrit project'
+          default: ''
+          description: 'Repository containing the change under test'
 
       - string:
           name: gerritRefspec
-          default: '$GERRIT_REFSPEC'
-          description: 'PatchSet REFSPEC in Gerrit, example value: "refs/changes/79/18779/13"'
+          default: ''
+          description: 'Git refspec of the change under test, example value: "refs/pull/123/head"'
+
+      - string:
+          name: commitHash
+          default: ''
+          description: 'GitHub pull request head commit SHA'
 
       - string:
           name: extraHelmFlags
@@ -1376,17 +1380,22 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
+
+      - string:
+          name: volthaHelmChartsBranch
+          default: '{volthaHelmChartsBranch}'
+          description: 'voltha-helm-charts branch to use (empty uses the test branch)'
 
       - string:
           name: branch
           default: '{override-branch}'
-          description: 'Name of the branch to use'
+          description: 'Branch to test against (empty uses the PR base branch)'
 
       # test configuration
       # this is a parameter to drive the test execution, VOLTHA is redeployed each time with
@@ -1434,33 +1443,18 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
 
     triggers:
-      - gerrit:
-          server-name: '{gerrit-server-name}'
-          dependency-jobs: '{dependency-jobs}'
-          silent-start: true
-          trigger-on:
-            - patchset-created-event:
-                exclude-drafts: true
-                exclude-trivial-rebase: false
-                exclude-no-code-change: true
-            - draft-published-event
-            - comment-added-contains-event:
-                comment-contains-value: '(?i)^.*recheck$'
-          projects:
-            - project-compare-type: REG_EXP
-              project-pattern: '^{project}$'
-              branches:
-                - branch-compare-type: REG_EXP
-                  branch-pattern: '{branch-regexp}'
-              file-paths:
-                - compare-type: REG_EXP
-                  pattern: '{all-files-regexp}'
+      - cord-infra-github-pr-trigger:
+          project: '{project}'
+          branch-regexp: '{branch-regexp}'
+          github-pr-project-variable: gerritProject
+          github-pr-branch-variable: branchName
+          github-pr-revision-variable: gerritRefspec
 
 - job-template:
     id: 'voltha-make-test'
@@ -1530,7 +1524,7 @@
       - string:
           name: gerritRefspec
           default: 'refs/heads/master'
-          description: 'PatchSet REFSPEC in Gerrit, example value: "refs/changes/79/18779/13"'
+          description: 'Git refspec of the change under test, example value: "refs/pull/123/head"'
 
       - string:
           name: extraHelmFlags
@@ -1551,12 +1545,12 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
       - string:
           name: branch
@@ -1609,7 +1603,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -1669,7 +1663,7 @@
 
       - string:
           name: cordRepoUrl
-          default: '{gerrit-server-url}'
+          default: '{git-server-url}'
           description: 'The URL of the CORD Project repository'
 
       - string:
@@ -1729,12 +1723,12 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
       - string:
           name: workflow
@@ -1782,7 +1776,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}
@@ -1844,7 +1838,7 @@
     pipeline-scm:
       scm:
         - git:
-            url: https://gerrit.lfbroadband.org/ci-management
+            url: https://github.com/opencord/ci-management
             branches:
               - origin/{pipeline-branch}
       script-path: jjb/pipeline/{pipeline-script}

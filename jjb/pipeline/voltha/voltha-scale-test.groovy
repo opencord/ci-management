@@ -17,7 +17,7 @@
 library identifier: 'cord-jenkins-libraries@master',
     retriever: modernSCM([
       $class: 'GitSCMSource',
-      remote: 'https://gerrit.lfbroadband.org/ci-management.git'
+      remote: 'https://github.com/opencord/ci-management.git'
 ])
 
 // this function generates the correct parameters for ofAgent

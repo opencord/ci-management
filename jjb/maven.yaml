@@ -13,6 +13,7 @@
     project-type: freestyle
 
     parameters:
+      - cord-infra-github-commit-parameter
       - string:
           name: jdkDistro
           default: '{jdk-distribution}'
@@ -20,30 +21,24 @@
             'Distribution of the JDK to use with update-java-alternatives'
 
     triggers:
-      - cord-infra-gerrit-trigger-patchset:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '{project}'
+      - cord-infra-github-pr-trigger:
+          project: '{project}'
           branch-regexp: '{branch-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
 
     properties:
       - cord-infra-properties:
           build-days-to-keep: '{build-days-to-keep}'
           artifact-num-to-keep: '{artifact-num-to-keep}'
+      - github:
+          url: '{git-server-url}/{project}'
 
     scm:
-      - lf-infra-gerrit-scm:
-          git-url: '$GIT_URL/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-disable: '{submodule-disable}'
-          submodule-recursive: 'false'
-          submodule-timeout: '{submodule-timeout}'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-pr-scm:
+          project: '{project}'
+          basedir: ''
 
     builders:
+      - github-notifier
       # Set JDK version
       - shell: |
           #!/usr/bin/env bash
@@ -76,6 +71,8 @@
                 healthy: 50
                 unhealthy: 0
                 failing: 0
+      # Report status after publishers that can change the build result.
+      - github-notifier
 
 - job-template:
     id: maven-publish
@@ -89,6 +86,7 @@
     project-type: freestyle
 
     parameters:
+      - cord-infra-github-commit-parameter
       - string:
           name: jdkDistro
           default: '{jdk-distribution}'
@@ -96,12 +94,9 @@
             'Distribution of the JDK to use with update-java-alternatives'
 
     triggers:
-      - cord-infra-gerrit-trigger-merge:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '{project}'
+      - cord-infra-github-pr-trigger-merge:
+          project-regexp: '^\Q{project}\E$'
           branch-regexp: '{branch-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
 
     properties:
       - cord-infra-properties:
@@ -109,15 +104,9 @@
           artifact-num-to-keep: '{artifact-num-to-keep}'
 
     scm:
-      - lf-infra-gerrit-scm:
-          git-url: '$GIT_URL/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-disable: '{submodule-disable}'
-          submodule-recursive: 'false'
-          submodule-timeout: '{submodule-timeout}'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-pr-merge-scm:
+          repository: '{project}'
+          basedir: ''
 
     wrappers:
       - credentials-binding:

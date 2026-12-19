@@ -20,6 +20,8 @@ def version = '${version}'
 def nextVersion = '${nextVersion}'
 def branch = '${branch}'
 def jdkDistro = '${jdkDistro}'
+def releaseBranch = 'release-' + version
+def snapshotBranch = 'snapshot-' + nextVersion
 
 // -----------------------------------------------------------------------
 // Intent: Identify running script.  callstack() cannot be used here,
@@ -94,13 +96,13 @@ void git_debug(String name) {
 }
 
 // This pipeline updates the <version> tag in the root pom.xml for the
-// given app repo, and pushes two new Gerrit changes:
-//   1) With version the given ${version} (e.g., 1.0.0)
-//   2) With ${nextVersion}-SNAPSHOT (e.g., 1.1.0-SNAPSHOT)
+// given app repo, and pushes two commits to separate branches on GitHub:
+//   1) A release commit with version ${version} (e.g., 1.0.0)
+//   2) A follow-up commit with ${nextVersion}-SNAPSHOT (e.g., 1.1.0-SNAPSHOT)
 //
-// Users must manually approve and merge these changes on Gerrit. Once merged,
-// it's up to the maven-publish and version-tag jobs to complete the release by
-// uploading artifacts to Sonatype and creating Git tags.
+// Users must merge the release branch first, then open a separate pull request
+// from the snapshot branch. This lets the maven-publish and version-tag jobs
+// build and tag the release revision rather than the next SNAPSHOT revision.
 
 def changeVersion(def newVersion) {
   // Update the top-level <version> tag in the root pom.xml.
@@ -135,9 +137,17 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     enter('Configure system: ' + attempt)
 
     echo "Job triggered by " + userId
-    // FIXME: supply Jenkins-owned known_hosts file via config_file_provider
-    //  https://jenkins.io/doc/pipeline/steps/config-file-provider/
-    sh 'ssh-keyscan -H -t rsa -p 29418 gerrit.lfbroadband.org >> ~/.ssh/known_hosts'
+    // Pin GitHub's published host keys rather than trusting ssh-keyscan:
+    //  https://api.github.com/meta (ssh_keys)
+    sh '''
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
+      cat >> ~/.ssh/known_hosts <<'KNOWN_HOSTS'
+github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
+KNOWN_HOSTS
+    '''
 
     sh 'git config --global user.name "Jenkins"'
     sh 'git config --global user.email "do-not-reply@opennetworking.org"'
@@ -153,9 +163,7 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     cleanWs()
 
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      git branch: branch, url: 'ssh://jenkins@gerrit.lfbroadband.org:29418/' + appRepo, credentialsId: 'gerrit-jenkins-user'
-
-      sh 'gitdir=$(git rev-parse --git-dir) && scp -p -P 29418 jenkins@gerrit.lfbroadband.org:hooks/commit-msg ${gitdir}/hooks/'
+      git branch: branch, url: 'ssh://git@github.com/opencord/' + appRepo, credentialsId: 'gerrit-jenkins-user'
     }
   }
 
@@ -191,9 +199,9 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     }
   }
 
-  stage ('Push to Gerrit') {
+  stage ('Push release branch') {
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      sh 'git push origin HEAD:refs/for/' + branch
+      sh 'git push origin HEAD:refs/heads/' + releaseBranch
     }
   }
 
@@ -220,13 +228,14 @@ node ('ubuntu18.04-basebuild-1c-2g') {
     sh """git log -1 --pretty=format:'%b' """ + branch
 
     sshagent (credentials: ['gerrit-jenkins-user']) {
-      sh 'git push origin HEAD:refs/for/' + branch
+      sh 'git push origin HEAD:refs/heads/' + snapshotBranch
     }
   }
 
   stage ('Finish') {
     sh 'echo "Release done!"'
-    sh  'echo "Go to Gerrit and merge new changes"'
+    sh  'echo "Open a pull request on GitHub from ' + releaseBranch + ' into ' + branch + ' and merge it without squashing"'
+    sh  'echo "After the release pull request is merged, open a separate pull request from ' + snapshotBranch + ' into ' + branch + '"'
     sh  'echo "Go to http://oss.sonatype.org and release the artifacts (after the maven-publish job completes)"'
 
     // Restore config: secure but what changed (?)

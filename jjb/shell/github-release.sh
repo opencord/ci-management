@@ -177,7 +177,7 @@ function initEnvVars()
     # when not running under Jenkins, use current dir as workspace and a blank
     # project name
     declare -g WORKSPACE=${WORKSPACE:-.}
-    declare -g GERRIT_PROJECT=${GERRIT_PROJECT:-}
+    declare -g GERRIT_PROJECT=${RELEASE_PROJECT:-${GERRIT_PROJECT:-}}
 
     # Github organization (or user) this project is published on.  Project name should
     # be the same on both Gerrit and GitHub
@@ -247,7 +247,7 @@ EOB
 ##   o SCRIPT_VERSION => git changeset for repo:ci-managment
 ##   o echo "library version: ${env."library.libName.version"}"
 # -----------------------------------------------------------------------
-# 14:18:38   > git fetch --no-tags --progress -- https://gerrit.lfbroadband.org/ci-management.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+# 14:18:38   > git fetch --no-tags --progress -- https://github.com/opencord/ci-management.git +refs/heads/*:refs/remotes/origin/* # timeout=10
 # 14:18:39  Checking out Revision 50f6e0b97f449b32d32ec0e02d59642000351847 (master)
 # -----------------------------------------------------------------------
 function full_banner()
@@ -318,10 +318,16 @@ function getGitVersion()
         get_version __ver
 
     elif [[ -v WORKSPACE ]] && [[ -v GITHUB_TOKEN ]]; then # i_am_jenkins
-        local path="$GERRIT_PROJECT"
-        pushd "$path" || { error "pushd GERRIT_PROJECT= failed $(declare -p path)"; }
-        __ver="$(git tag -l --points-at HEAD)"
-        popd || { error "popd GERRIT_PROJECT= failed"; }
+        if [[ -n "${tagName:-}" ]]; then
+            # Use the validated release tag that triggered this build; other
+            # tags may also point at HEAD.
+            __ver="${tagName#refs/tags/}"
+        else
+            local path="$GERRIT_PROJECT"
+            pushd "$path" || { error "pushd GERRIT_PROJECT= failed $(declare -p path)"; }
+            __ver="$(git tag -l --points-at HEAD)"
+            popd || { error "popd GERRIT_PROJECT= failed"; }
+        fi
 
     elif [[ -v argv_version_file ]]; then # local debug
         [[ ! -f VERSION ]] && error "./VERSION file not found"

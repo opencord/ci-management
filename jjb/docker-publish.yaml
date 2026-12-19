@@ -29,12 +29,9 @@
       script pipeline/docker-publish.groovy
 
     triggers:
-      - cord-infra-gerrit-trigger-merge:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '^{project}$'
+      - cord-infra-github-merge-or-tag-trigger:
+          project-regexp: '^\Q{project}\E$'
           branch-regexp: '{all-branches-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
 
     properties:
       - cord-infra-properties:
@@ -54,23 +51,26 @@
 
       - string:
           name: gitUrl
-          default: '{gerrit-server-url}/{project}'
+          default: '{git-server-url}/{project}'
           description: 'URL to the git repo'
 
       - string:
           name: gitRef
-          default: '$GERRIT_PATCHSET_REVISION'
+          default: 'master'
           description: 'git ref to build (commit hash or tag)'
 
       - string:
           name: projectName
-          default: '$GERRIT_PROJECT'
-          description: 'Name of the project in Gerrit'
+          default: '{project}'
+          description: 'Repository name'
 
       - string:
           name: branchName
-          default: '$GERRIT_BRANCH'
-          description: 'Branch of the project in Gerrit'
+          default: ''
+          description: >
+            Branch image tag for manual builds (leave empty to tag a release
+            gitRef by version); webhook builds use the merged branch or the
+            release tag
 
       - string:
           name: dockerRepo

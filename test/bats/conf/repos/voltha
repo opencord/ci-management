@@ -3,7 +3,6 @@ ofagent-go
 omci-lib-go
 openolt
 voltha-eponolt-adapter
-voltha-test-manifest
 voltha-docs
 voltha-docker-tools
 voltha-epononu-adapter
@@ -16,7 +15,6 @@ voltha-onos
 voltha-openonu-adapter-go
 voltha-lib-go
 voltha-go-controller
-voltha-northbound-bbf-adapter
 bbsim
 bbsim-sadis-server
 voltctl

@@ -32,40 +32,39 @@
       Created by verify-licensed job-template from ci-management/jjb/lint.yaml
 
     triggers:
-      - cord-infra-gerrit-trigger-patchset:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '^{project}$'
+      - cord-infra-github-pr-trigger:
+          project: '{project}'
           branch-regexp: '{branch-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
 
     properties:
       - cord-infra-properties:
           build-days-to-keep: '{build-days-to-keep}'
           artifact-num-to-keep: '{artifact-num-to-keep}'
+      - github:
+          url: '{git-server-url}/{project}'
 
     wrappers:
-      - lf-infra-wrappers:
+      - lf-infra-wrappers-common:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+
+    parameters:
+      - cord-infra-github-commit-parameter
 
     scm:
-      - lf-infra-gerrit-scm:
-          git-url: '$GIT_URL/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-disable: '{submodule-disable}'
-          submodule-recursive: 'false'
-          submodule-timeout: '{submodule-timeout}'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-pr-scm:
+          project: '{project}'
+          basedir: ''
 
     node: '{build-node}'
     project-type: freestyle
     concurrent: true
 
     builders:
+      - github-notifier
       - shell: !include-raw-escape: shell/licensecheck.sh
+
+    publishers:
+      - github-notifier
 
 
 # run `ansible-lint` to validate ansible playbooks/roles

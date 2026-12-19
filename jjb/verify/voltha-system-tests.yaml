@@ -17,6 +17,8 @@
           name-extension: '-py312'
           override-branch: 'python312-update'
           branch-regexp: '^python312-update$'
+          # voltha-helm-charts has no python312-update branch.
+          volthaHelmChartsBranch: 'master'
       - 'verify-voltha-system-tests-jobs-voltha-2.14':
           build-node: 'ubuntu22.04-basebuild-4c-8g'
           name-extension: '-voltha-2.14'
@@ -37,14 +39,14 @@
     jobs:
       - 'voltha-patch-test':
           pipeline-script: 'voltha/bbsim-tests.groovy'
-          pipeline-branch: 'python312-update'
+          pipeline-branch: 'master'
 
 - job-group:
     name: 'verify-voltha-system-tests-jobs-voltha-2.14'
     jobs:
       - 'voltha-patch-test':
           pipeline-script: 'voltha/bbsim-tests.groovy'
-          pipeline-branch: 'voltha-2.14'
+          pipeline-branch: 'master'
 
 - job-group:
     name: 'verify-voltha-system-tests-jobs-master'

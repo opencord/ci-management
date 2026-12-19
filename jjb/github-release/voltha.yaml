@@ -29,12 +29,8 @@
       Build and publish artifacts to GitHub as a release, with checksums
 
     triggers:
-      - cord-infra-gerrit-trigger-merge:
-          gerrit-server-name: '{gerrit-server-name}'
-          project-regexp: '^{project}$'
-          branch-regexp: '{branch-regexp}'
-          file-include-regexp: '{all-files-regexp}'
-          dependency-jobs: '{dependency-jobs}'
+      - cord-infra-github-tag-trigger:
+          project-regexp: '^\Q{project}\E$'
 
     properties:
       - cord-infra-properties:
@@ -44,20 +40,18 @@
     wrappers:
       - cord-pypi-wrapper:
           build-timeout: '{build-timeout}'
-          jenkins-ssh-credential: '{gerrit-ssh-credential}'
+          jenkins-ssh-credential: '{jenkins-ssh-credential}'
       - credentials-binding:
           - text:
               credential-id: github-release-2025
               variable: GITHUB_TOKEN
 
+    parameters:
+      - cord-infra-github-tag-parameters
+
     scm:
-      - cord-infra-gerrit-scm:
-          git-url: '$GIT_URL/$GERRIT_PROJECT'
-          refspec: '$GERRIT_REFSPEC'
-          branch: '$GERRIT_BRANCH'
-          submodule-recursive: 'false'
-          choosing-strategy: gerrit
-          jenkins-ssh-credential: '{jenkins-ssh-credential}'
+      - cord-infra-github-tag-scm:
+          repository: '{project}'
           basedir: '{project}'
 
     node: '{build-node}'
@@ -65,8 +59,17 @@
     concurrent: true
 
     builders:
+      - shell: |
+          #!/usr/bin/env bash
+          set -eu -o pipefail
+          case "$tagName" in refs/tags/*) ;; *) exit 1 ;; esac
+          cd "$WORKSPACE/{project}"
+          git fetch origin "$tagName:$tagName"
+          test "$(git rev-parse HEAD)" = "$commitHash"
+          test "$(git rev-parse "$tagName^0")" = "$commitHash"
       - inject:
           properties-content: |
+            RELEASE_PROJECT={project}
             DEST_GOPATH={dest-gopath}
             RELEASE_TARGETS={release-targets}
             ARTIFACT_GLOB={artifact-glob}

@@ -1,4 +1,7 @@
 jenkins-job-builder==6.4.1
+PyYAML<6.0.5
+# JJB < 6.4.4 uses pkg_resources APIs removed in setuptools 71.
+setuptools<71
 pipdeptree
 jenkins-jobs
 

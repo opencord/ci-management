@@ -45,7 +45,7 @@
       - string:
           name: gerritRefspec
           default: '$GERRIT_REFSPEC'
-          description: 'PatchSet REFSPEC in Gerrit, example value: "refs/changes/79/18779/13"'
+          description: 'Git refspec of the change under test, example value: "refs/pull/123/head"'
 
       - string:
           name: extraHelmFlags
@@ -55,12 +55,12 @@
       - string:
           name: volthaSystemTestsChange
           default: '{volthaSystemTestsChange}'
-          description: 'Download a change for gerrit in the voltha-system-tests repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-system-tests repo, example value: "refs/pull/123/head"'
 
       - string:
           name: volthaHelmChartsChange
           default: '{volthaHelmChartsChange}'
-          description: 'Download a change for gerrit in the voltha-helm-charts repo, example value: "refs/changes/79/18779/13"'
+          description: 'Download a pull request for the voltha-helm-charts repo, example value: "refs/pull/123/head"'
 
     project-type: pipeline
     concurrent: true

@@ -14,7 +14,6 @@
           name-extension: '-voltha-2.14'
           override-branch: 'voltha-2.14'
           branch-regexp: '{kind-voltha-regexp}'
-          branch-regexp: '{kind-voltha-regexp}'
       - 'publish-ofagent-go-jobs':
           branch-regexp: '{all-branches-regexp}'
 
@@ -40,14 +39,14 @@
     jobs:
       - 'voltha-patch-test':
           pipeline-script: 'voltha/bbsim-tests.groovy'
-          pipeline-branch: 'voltha-2.14'
+          pipeline-branch: 'master'
 
 - job-group:
     name: 'verify-ofagent-jobs-voltha-2.12'
     jobs:
       - 'voltha-patch-test':
           pipeline-script: 'voltha/bbsim-tests.groovy'
-          pipeline-branch: 'voltha-2.12'
+          pipeline-branch: 'master'
 
 - job-group:
     name: 'publish-ofagent-go-jobs'

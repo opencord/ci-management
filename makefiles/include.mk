@@ -17,7 +17,7 @@
 # SPDX-FileCopyrightText: 2024 Open Networking Foundation (ONF) and the ONF Contributors
 # SPDX-License-Identifier: Apache-2.0
 # -----------------------------------------------------------------------
-# https://gerrit.lfbroadband.org/plugins/gitiles/onf-make
+# https://github.com/opencord/onf-make
 # ONF.makefiles.include.version = 1.1
 # -----------------------------------------------------------------------
 
@@ -45,7 +45,6 @@ include $(ONF_MAKEDIR)/virtualenv.mk#        # lint-{jjb,python} depends on venv
 # include $(ONF_MAKEDIR)/patches/include.mk#   # Patch when python 3.10+ in use
 include $(ONF_MAKEDIR)/lint/include.mk
 
-include $(ONF_MAKEDIR)/gerrit/include.mk
 include $(ONF_MAKEDIR)/git/include.mk
 include $(ONF_MAKEDIR)/jjb/include.mk
 
@@ -58,7 +57,6 @@ include $(ONF_MAKEDIR)/help/variables.mk
 ##---------------------##
 ##---]  ON_DEMAND  [---##
 ##---------------------##
-$(if $(USE-ONF-GERRIT-MK),$(eval include $(ONF_MAKEDIR)/gerrit/include.mk))
 $(if $(USE-ONF-DOCKER-MK),$(eval include $(ONF_MAKEDIR)/docker/include.mk))
 
 ##-------------------##
